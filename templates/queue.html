@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}RSVP & Booking Queue (FIFO){% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>RSVP & Booking Request Queue</h1>
+    <p class="page-tagline">
+      A <strong>First-In, First-Out (FIFO)</strong> queue implemented from scratch using a Singly Linked List with independent <code>front</code> and <code>rear</code> pointers (CLO1).
+    </p>
+  </div>
+  <div class="header-actions">
+    <form action="{{ url_for('dequeue_booking') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-primary" {% if queue_count == 0 %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
+        <span>✅ Approve Next Booking (Dequeue - O(1))</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: Linked FIFO Queue</span>
+  </div>
+  <p>
+    A <strong>Queue</strong> enforces strict fairness: requests are served in the exact order they arrive. 
+    By maintaining both a <code>front</code> pointer (where dequeue removals happen) and a <code>rear</code> pointer (where enqueue additions happen), 
+    both core operations run in guaranteed <strong>constant time O(1)</strong> with zero array shifts.
+  </p>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+    <span class="complexity-pill">Enqueue: O(1)</span>
+    <span class="complexity-pill">Dequeue: O(1)</span>
+    <span class="complexity-pill">Peek: O(1)</span>
+    <span class="complexity-pill">Traversal: O(n)</span>
+  </div>
+</div>
+
+<!-- Queue Metrics -->
+<div class="grid-3" style="margin-bottom: 2rem;">
+  <div class="stat-card">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ queue_count }}</span>
+      <span class="stat-label">Pending in Queue</span>
+      <span class="stat-badge">Awaiting Review</span>
+    </div>
+  </div>
+
+  <div class="stat-card" style="border-left-color: #2E7D32;">
+    <div class="stat-icon">🎉</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ approved_count }}</span>
+      <span class="stat-label">Approved Bookings</span>
+      <span class="stat-badge">Successfully Processed</span>
+    </div>
+  </div>
+
+  <div class="stat-card" style="border-left-color: var(--blush-dark);">
+    <div class="stat-icon">👑</div>
+    <div class="stat-content">
+      <span class="stat-value" style="font-size: 1.15rem; word-break: break-word;">
+        {% if next_in_line %}
+          {{ next_in_line.client_name }}
+        {% else %}
+          Queue Idle
+        {% endif %}
+      </span>
+      <span class="stat-label">Next in Line (Front of Queue)</span>
+      <span class="stat-badge">{% if next_in_line %}{{ next_in_line.event_type }}{% else %}None{% endif %}</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid-1-2">
+  <!-- Left Column: Enqueue Form -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">📝</span> Enqueue Booking Request
+        </h3>
+      </div>
+
+      <form action="{{ url_for('enqueue_booking') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="client_name">Couple / Client Name *</label>
+          <input type="text" id="client_name" name="client_name" class="form-control" placeholder="e.g. Charlotte & Alexander" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="event_type">Event Type</label>
+          <select id="event_type" name="event_type" class="form-select">
+            <option value="Grand Wedding Ceremony & Reception" selected>Grand Wedding Ceremony & Reception</option>
+            <option value="Traditional Sacred Ceremony">Traditional Sacred Ceremony</option>
+            <option value="Sangeet & Haldi Celebration">Sangeet & Haldi Celebration</option>
+            <option value="Intimate Sunset Reception">Intimate Sunset Reception</option>
+            <option value="Anniversary Gala">Anniversary Gala</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="event_date">Planned Date *</label>
+            <input type="date" id="event_date" name="event_date" class="form-control" value="2026-11-15" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="guest_count">Estimated Guests</label>
+            <input type="number" id="guest_count" name="guest_count" class="form-control" value="150" min="10" max="2000">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="special_request">Special Notes / Dietary Demands</label>
+          <input type="text" id="special_request" name="special_request" class="form-control" placeholder="e.g. Vegetarian feast, sunset mandap">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>Enqueue to Rear - O(1)</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Column: Tables of Pending Queue & Approved History -->
+  <div>
+    <!-- Pending Queue Table -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">⏳</span> Pending Bookings (FIFO Sequence)
+        </h3>
+        <span class="badge badge-gold">Front (Head) to Rear (Tail)</span>
+      </div>
+
+      {% if pending_queue and pending_queue|length > 0 %}
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Queue Pos</th>
+                <th>Request ID</th>
+                <th>Client / Couple</th>
+                <th>Event Type</th>
+                <th>Date</th>
+                <th>Guests</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in pending_queue %}
+                <tr {% if loop.first %}class="table-highlight"{% endif %}>
+                  <td>
+                    {% if loop.first %}
+                      <span class="badge badge-gold">1 (Next)</span>
+                    {% else %}
+                      <strong>#{{ req.queue_position }}</strong>
+                    {% endif %}
+                  </td>
+                  <td><code>{{ req.request_id }}</code></td>
+                  <td><strong>{{ req.client_name }}</strong></td>
+                  <td>{{ req.event_type }}</td>
+                  <td>{{ req.event_date }}</td>
+                  <td>{{ req.guest_count }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center" style="padding: 2.5rem 1rem;">
+          <p class="text-muted">The Booking Queue is empty. No pending reservation requests.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Approved Bookings Table -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">🎉</span> Approved Bookings History
+        </h3>
+        <span class="badge badge-confirmed">{{ approved_count }} Approved</span>
+      </div>
+
+      {% if approved_bookings and approved_bookings|length > 0 %}
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Request ID</th>
+                <th>Client / Couple</th>
+                <th>Event Type</th>
+                <th>Date</th>
+                <th>Approved Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for app in approved_bookings %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td><code>{{ app.request_id }}</code></td>
+                  <td><strong>{{ app.client_name }}</strong></td>
+                  <td>{{ app.event_type }}</td>
+                  <td>{{ app.event_date }}</td>
+                  <td><span class="text-muted">{{ app.approved_at }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center" style="padding: 2rem 1rem;">
+          <p class="text-muted">No bookings approved yet. Dequeue items from the pending queue above.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

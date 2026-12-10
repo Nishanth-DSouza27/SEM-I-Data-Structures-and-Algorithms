@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+
+{% block title %}Event Storage & Binary Search Tree (BST){% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Event Storage & Binary Search Tree (BST)</h1>
+    <p class="page-tagline">
+      A <strong>Binary Search Tree</strong> (CLO2) providing logarithmic <code>O(log n)</code> search, insert, and delete capabilities keyed by unique numeric Booking IDs. Demonstrates the complete search decision path and comparison counters.
+    </p>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: Binary Search Tree Invariant</span>
+  </div>
+  <p>
+    In a <strong>Binary Search Tree (BST)</strong>, for every node with key <em>K</em>: all keys in its left subtree are strictly less than <em>K</em>, and all keys in its right subtree are strictly greater than <em>K</em>.
+    This property allows search queries to discard half of the remaining subtree at each step, yielding average <strong>O(log n)</strong> performance.
+    Additionally, an <strong>Inorder Traversal</strong> naturally reads the events in strictly ascending sorted order.
+  </p>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+    <span class="complexity-pill">Search Time: Average O(log n)</span>
+    <span class="complexity-pill">Insert Time: Average O(log n)</span>
+    <span class="complexity-pill">Delete Time: Average O(log n)</span>
+    <span class="complexity-pill">Inorder Traversal: O(n) (Sorted Order)</span>
+  </div>
+</div>
+
+<!-- Search Section with Path & Comparison Counter -->
+<div class="card" style="border-top: 4px solid var(--gold-primary);">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span class="card-title-icon">🔍</span> Search Booking by ID (Trace Path & Comparison Counter)
+    </h3>
+  </div>
+
+  <form action="{{ url_for('search_bst_event') }}" method="POST" style="margin-bottom: 1.25rem;">
+    <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+      <div style="flex: 1; min-width: 240px;">
+        <label class="form-label" for="search_key">Enter Numeric Booking ID to Search *</label>
+        <input type="number" id="search_key" name="key" class="form-control" 
+               placeholder="e.g. 150" value="{{ searched_key if searched_key else '' }}" required>
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <span>Trace BST Search</span>
+      </button>
+    </div>
+  </form>
+
+  {% if search_completed %}
+    <div style="background: var(--bg-alt); padding: 1.5rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); margin-top: 1rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+          <h4>Search Diagnostics for Booking ID #{{ searched_key }}</h4>
+          <p class="text-muted" style="margin-bottom: 0;">
+            Status: 
+            {% if found_event %}
+              <span class="badge badge-confirmed">FOUND IN BST</span>
+            {% else %}
+              <span class="badge badge-declined">NOT FOUND (Reached Leaf / Nil)</span>
+            {% endif %}
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: center;">
+          <div style="text-align: right;">
+            <div style="font-size: 1.5rem; font-weight: 700; color: var(--gold-dark); font-family: var(--font-serif);">
+              {{ comparisons }} Comparisons
+            </div>
+            <span class="text-muted" style="font-size: 0.75rem; text-transform: uppercase;">Exact Node Checks</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Path Visualizer -->
+      {% if search_path and search_path|length > 0 %}
+        <div style="margin-bottom: 1rem;">
+          <strong style="font-size: 0.88rem; display: block; margin-bottom: 0.4rem;">Traversal Path Taken:</strong>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            {% for node_key in search_path %}
+              <span class="badge {% if loop.last and found_event %}badge-gold{% else %}badge-category{% endif %}" style="font-size: 0.9rem; padding: 0.35rem 0.75rem;">
+                Node #{{ node_key }}
+              </span>
+              {% if not loop.last %}
+                <span style="color: var(--gold-dark); font-weight: bold;">➔</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Found Record Card -->
+      {% if found_event %}
+        <div class="card" style="background: #FFFFFF; border-left: 4px solid #2E7D32; margin-bottom: 1rem;">
+          <h4 style="color: var(--text-primary); margin-bottom: 0.25rem;">{{ found_event.event_name }} (ID #{{ found_event.key }})</h4>
+          <div class="grid-3" style="font-size: 0.88rem; margin-top: 0.5rem;">
+            <div><strong>Client:</strong> {{ found_event.client_name }}</div>
+            <div><strong>Date:</strong> {{ found_event.event_date }}</div>
+            <div><strong>Budget:</strong> {{ found_event.budget }}</div>
+          </div>
+          <div style="font-size: 0.88rem; margin-top: 0.4rem;">
+            <strong>Venue:</strong> {{ found_event.venue }}
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Step-by-Step Decision Trace Table -->
+      {% if step_logs and step_logs|length > 0 %}
+        <strong style="font-size: 0.88rem; display: block; margin-bottom: 0.4rem;">Detailed Comparison Log:</strong>
+        <div class="trace-log-wrap" style="max-height: 240px;">
+          {% for log in step_logs %}
+            <div class="step-card">
+              <div class="step-badge">{{ log.step }}</div>
+              <div class="step-info">
+                <strong>Node Compared: {{ log.current_node }}</strong>
+                <p class="step-meta">{{ log.action }} — <em>Decision: {{ log.decision }}</em></p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Phase 2: Animated Node View -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><span class="card-title-icon">✨</span> Animated Node View - BST Path Tracer</h3>
+    <span class="badge badge-gold">Live Animation</span>
+  </div>
+  <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 0.9rem;">Search, insert and delete bookings and watch the token follow the exact path the BST takes. Left edges mean smaller keys, right edges mean larger.</p>
+  <div id="ea-stage"></div>
+</div>
+
+<div class="grid-1-2">
+  <!-- Left Column: Insert & Delete Forms -->
+  <div>
+    <!-- Insert Event Form -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">➕</span> Insert Booking into BST
+        </h3>
+      </div>
+
+      <form action="{{ url_for('insert_bst_event') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="bst_key">Booking ID (Numeric Key) *</label>
+          <input type="number" id="bst_key" name="key" class="form-control" placeholder="e.g. 175" required>
+          <div class="form-hint">Used as the unique binary search key.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="bst_event_name">Event Title *</label>
+          <input type="text" id="bst_event_name" name="event_name" class="form-control" placeholder="e.g. Royal Crystal Gala" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="bst_client_name">Client / Couple *</label>
+          <input type="text" id="bst_client_name" name="client_name" class="form-control" placeholder="e.g. Sophia & Liam" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="bst_date">Date</label>
+            <input type="date" id="bst_date" name="event_date" class="form-control" value="2026-12-20">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="bst_budget">Budget (₹)</label>
+            <input type="number" id="bst_budget" name="budget" class="form-control" value="12500" step="100">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="bst_venue">Venue</label>
+          <input type="text" id="bst_venue" name="venue" class="form-control" placeholder="e.g. Grand Palace Hall">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>Insert Node into BST - O(log n)</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Delete Event Form -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">🗑️</span> Delete Booking from BST
+        </h3>
+      </div>
+
+      <form action="{{ url_for('delete_bst_event') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="del_key">Booking ID to Remove</label>
+          <input type="number" id="del_key" name="key" class="form-control" placeholder="Enter ID to delete" required>
+          <div class="form-hint">Handles leaf deletion, single-child bypass, and two-child inorder successor replacement.</div>
+        </div>
+        <button type="submit" class="btn btn-danger" style="width: 100%;">
+          <span>Delete Node from BST</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Column: Stored Events via Inorder Display -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">📜</span> Inorder Display (Sorted by Booking ID)
+        </h3>
+        <span class="badge badge-gold">{{ bst_events|length }} Bookings in Tree</span>
+      </div>
+
+      <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
+        Because the tree obeys the BST invariant (Left &lt; Root &lt; Right), an <strong>Inorder Traversal</strong> produces all records in strictly sorted order by Booking ID in <code>O(n)</code> time without requiring a secondary sorting algorithm.
+      </p>
+
+      {% if bst_events and bst_events|length > 0 %}
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Booking ID</th>
+                <th>Event Title</th>
+                <th>Client</th>
+                <th>Date</th>
+                <th>Budget</th>
+                <th>Venue</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ev in bst_events %}
+                <tr>
+                  <td><strong>#{{ ev.key }}</strong></td>
+                  <td><strong>{{ ev.event_name }}</strong></td>
+                  <td>{{ ev.client_name }}</td>
+                  <td>{{ ev.event_date }}</td>
+                  <td><span class="badge badge-gold">{{ ev.budget }}</span></td>
+                  <td>{{ ev.venue }}</td>
+                  <td>
+                    <form action="{{ url_for('delete_bst_event') }}" method="POST" style="display:inline;">
+                      <input type="hidden" name="key" value="{{ ev.key }}">
+                      <button type="submit" class="btn btn-danger btn-sm" title="Delete from BST">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center" style="padding: 3rem 1rem;">
+          <p class="text-muted">No booking records in the BST.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/anim.js') }}"></script>
+<script>
+EAAnim.bst({
+  tree: {{ tree|tojson }},
+  inorder: {{ bst_events|map(attribute='key')|list|tojson }},
+  anim: {{ anim|tojson }},
+  search: {% if search_completed %}{
+    key: {{ searched_key|tojson }},
+    path: {{ search_path|tojson }},
+    logs: {{ step_logs|map(attribute='action')|list|tojson }},
+    found: {{ 'true' if found_event else 'false' }}
+  }{% else %}null{% endif %}
+});
+</script>
+{% endblock %}

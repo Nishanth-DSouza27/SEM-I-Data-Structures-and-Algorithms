@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}EventAura - Event and Wedding Management{% endblock %}
+
+{% block content %}
+<!-- Frontpage Hero Section -->
+<div class="hero-banner">
+  <div class="hero-tagline-chip">
+    <span>✨ Luxury Weddings & Event Management</span>
+  </div>
+  <h1 class="hero-title">EventAura</h1>
+  <p class="hero-subtitle">
+    A comprehensive, state-of-the-art management suite for grand weddings, luxury receptions, vendor networks, and ceremonial scheduling. Built with robust, transparent data structures engineered entirely in-memory.
+  </p>
+  <div class="hero-cta-group">
+    <form action="{{ url_for('load_sample_data') }}" method="POST" style="display: inline;">
+      <button type="submit" class="btn btn-primary btn-lg">
+        <span>✨ Load Sample Wedding Data</span>
+      </button>
+    </form>
+    <a href="{{ url_for('guests_view') }}" class="btn btn-secondary btn-lg">
+      <span>👥 Manage Guest List</span>
+    </a>
+    <a href="{{ url_for('queue_view') }}" class="btn btn-secondary btn-lg">
+      <span>📅 Process Bookings</span>
+    </a>
+    <a href="{{ url_for('budget_view') }}" class="btn btn-blush btn-lg">
+      <span>🧮 Budget Calculator</span>
+    </a>
+  </div>
+</div>
+
+<!-- Real-time In-Memory Metrics Strip -->
+<div class="grid-4" style="margin-bottom: 2.5rem;">
+  <div class="stat-card">
+    <div class="stat-icon">👥</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ guest_count }}</span>
+      <span class="stat-label">Active Guests</span>
+      <span class="stat-badge">Singly Linked List</span>
+    </div>
+  </div>
+
+  <div class="stat-card" style="border-left-color: #B26A00;">
+    <div class="stat-icon">⏳</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ queue_count }}</span>
+      <span class="stat-label">Pending Bookings</span>
+      <span class="stat-badge">Linked FIFO Queue</span>
+    </div>
+  </div>
+
+  <div class="stat-card" style="border-left-color: #5E35B1;">
+    <div class="stat-icon">↩️</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ undo_count }}</span>
+      <span class="stat-label">Undo Operations</span>
+      <span class="stat-badge">List LIFO Stack</span>
+    </div>
+  </div>
+
+  <div class="stat-card" style="border-left-color: #2E7D32;">
+    <div class="stat-icon">🏰</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ bst_count }}</span>
+      <span class="stat-label">Indexed Events</span>
+      <span class="stat-badge">Binary Search Tree</span>
+    </div>
+  </div>
+</div>
+
+<!-- Core System Modules Showcase -->
+<div class="card" style="border-top: 4px solid var(--gold-primary);">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">
+        <span class="card-title-icon">🏛️</span> Core System Modules
+      </h2>
+      <p class="text-muted" style="margin: 0.35rem 0 0; font-size: 0.9rem;">
+        Explore the complete suite of wedding planning features powered by foundational Computer Science structures.
+      </p>
+    </div>
+    <span class="badge badge-gold" style="font-size: 0.85rem; padding: 0.4rem 0.85rem;">All Features Active</span>
+  </div>
+
+  <div class="module-showcase-grid">
+    <!-- Module 1: Guest List -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">👥</div>
+        <span class="module-card-phase">Phase 1 &bull; CLO 1</span>
+        <h3 class="module-card-title">Guest & Vendor Seating</h3>
+        <p class="module-card-desc">
+          Dynamically arrange wedding guest seating without static array constraints. Insert VIPs at the head, append at the tail, or seat guests at specific banquet positions with pointer manipulation.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Singly Linked List</span>
+          <span class="module-tag">Head Insert O(1)</span>
+          <span class="module-tag">Pointer Bypass</span>
+        </div>
+      </div>
+      <a href="{{ url_for('guests_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Guest List &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 2: Booking Queue -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">⏳</div>
+        <span class="module-card-phase">Phase 1 &bull; CLO 1</span>
+        <h3 class="module-card-title">RSVP & Booking Queue</h3>
+        <p class="module-card-desc">
+          Manage reservation and RSVP requests on a strict first-come, first-served schedule. Dual front and rear pointers guarantee instant approval and dequeue in constant time.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Linked FIFO Queue</span>
+          <span class="module-tag">Enqueue O(1)</span>
+          <span class="module-tag">Dequeue O(1)</span>
+        </div>
+      </div>
+      <a href="{{ url_for('queue_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Booking Queue &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 3: Undo Stack -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">↩️</div>
+        <span class="module-card-phase">Phase 1 &bull; CLO 1</span>
+        <h3 class="module-card-title">Undo History & Rollback</h3>
+        <p class="module-card-desc">
+          Safety rollback engine for event planners. Every guest addition, deletion, update, or booking dequeue is recorded on a LIFO stack and can be popped to restore state.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">List LIFO Stack</span>
+          <span class="module-tag">Push O(1)</span>
+          <span class="module-tag">Pop Reversal O(1)</span>
+        </div>
+      </div>
+      <a href="{{ url_for('undo_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Undo Stack &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 4: Budget Calculator -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">🧮</div>
+        <span class="module-card-phase">Phase 1 &bull; CLO 1</span>
+        <h3 class="module-card-title">Budget Expression Calculator</h3>
+        <p class="module-card-desc">
+          Evaluate dynamic pricing packages like <code>(venue + catering * 2) - discount</code>. Translates infix to postfix using an operator stack, then computes final cost via an operand stack.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Shunting-Yard Stack</span>
+          <span class="module-tag">Infix to Postfix</span>
+          <span class="module-tag">Single Pass O(n)</span>
+        </div>
+      </div>
+      <a href="{{ url_for('budget_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Budget Calculator &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 5: Event Hierarchy -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">🌳</div>
+        <span class="module-card-phase">Phase 2 &bull; CLO 2</span>
+        <h3 class="module-card-title">Event Milestone Hierarchy</h3>
+        <p class="module-card-desc">
+          Hierarchical breakdown of wedding celebrations into Sacred Ceremonies and Grand Receptions. Includes an interactive pure CSS tree visualizer with Inorder, Preorder, and Postorder traversals.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Binary Tree</span>
+          <span class="module-tag">Pure CSS Connectors</span>
+          <span class="module-tag">Traversals O(n)</span>
+        </div>
+      </div>
+      <a href="{{ url_for('hierarchy_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Event Hierarchy &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 6: BST Storage -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">🏰</div>
+        <span class="module-card-phase">Phase 2 &bull; CLO 2</span>
+        <h3 class="module-card-title">Event Storage & Fast Search</h3>
+        <p class="module-card-desc">
+          Logarithmic event catalog keyed by unique Booking IDs. Features a search diagnostic visualizer showing exact comparison counts and paths taken, plus auto-sorted inorder listing.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Binary Search Tree</span>
+          <span class="module-tag">Search O(log n)</span>
+          <span class="module-tag">Path Logger</span>
+        </div>
+      </div>
+      <a href="{{ url_for('search_tree_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Event Storage (BST) &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 7: Venue Logistics -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">🗺️</div>
+        <span class="module-card-phase">Phase 2 &bull; CLO 2</span>
+        <h3 class="module-card-title">Venue Logistics & Routes</h3>
+        <p class="module-card-desc">
+          Network map connecting main ballrooms, guest lodging hotels, airports, and vendor headquarters. Execute Breadth-First (BFS) or Depth-First (DFS) traversals to check reachability.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Adjacency List Graph</span>
+          <span class="module-tag">BFS (Queue)</span>
+          <span class="module-tag">DFS (Stack)</span>
+        </div>
+      </div>
+      <a href="{{ url_for('venue_graph_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Logistics Map &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 8: Efficiency Lab -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">⚡</div>
+        <span class="module-card-phase">Phase 1 &bull; CLO 1</span>
+        <h3 class="module-card-title">Efficiency & Benchmarking</h3>
+        <p class="module-card-desc">
+          Empirical runtime laboratory solving budget summation using both an Iterative Loop and Recursive calls. Measures microsecond execution times and visualizes call-stack frame growth.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Iterative vs Recursive</span>
+          <span class="module-tag">O(1) vs O(n) Space</span>
+          <span class="module-tag">Live Benchmarking</span>
+        </div>
+      </div>
+      <a href="{{ url_for('efficiency_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Efficiency Lab &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 9: Search & Sort Lab -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">🔎</div>
+        <span class="module-card-phase">Phase 3 &bull; CLO 3</span>
+        <h3 class="module-card-title">Searching & Sorting Lab</h3>
+        <p class="module-card-desc">
+          Interactive algorithm testing ground on live project data: Linear vs Binary Search, Merge Sort, and a basic Heap for Top-K and priority processing.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Linear vs Binary Search</span>
+          <span class="module-tag">Merge Sort</span>
+          <span class="module-tag">Heap</span>
+        </div>
+      </div>
+      <a href="{{ url_for('data_lab_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Data Lab &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 10: Greedy Lab -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">⚡</div>
+        <span class="module-card-phase">Phase 3 &bull; Greedy Algorithm</span>
+        <h3 class="module-card-title">Activity Selection Lab</h3>
+        <p class="module-card-desc">
+          Resolve booking conflicts by selecting the maximum number of compatible events in earliest-finish order.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">Activity Selection</span>
+        </div>
+      </div>
+      <a href="{{ url_for('greedy_view') }}" class="btn btn-primary" style="width: 100%;">
+        <span>Open Activity Selection Lab &rarr;</span>
+      </a>
+    </div>
+
+    <!-- Module 11: Course Map -->
+    <div class="module-card">
+      <div>
+        <div class="module-card-icon">📚</div>
+        <span class="module-card-phase">Curriculum Matrix</span>
+        <h3 class="module-card-title">Course & Syllabus Matrix</h3>
+        <p class="module-card-desc">
+          Comprehensive academic alignment table mapping every single website feature to Course Learning Outcomes (CLO1, CLO2, CLO3), operations, invariants, and Big-O complexities.
+        </p>
+        <div class="module-card-tags">
+          <span class="module-tag">CLO 1, 2, 3</span>
+          <span class="module-tag">Complexity Matrix</span>
+          <span class="module-tag">Pedagogy Guide</span>
+        </div>
+      </div>
+      <a href="{{ url_for('concept_map_view') }}" class="btn btn-secondary" style="width: 100%;">
+        <span>View Curriculum Matrix &rarr;</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

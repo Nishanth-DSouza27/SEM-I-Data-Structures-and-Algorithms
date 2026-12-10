@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}Curriculum Map & Data Structure Architecture{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Computer Science Curriculum Mapping</h1>
+    <p class="page-tagline">
+      Comprehensive alignment of all Event & Wedding Management System modules with Course Learning Outcomes (CLO1, CLO2, CLO3), detailing time and space complexities, data structure invariants, and real-world event application.
+    </p>
+  </div>
+</div>
+
+<!-- Complete Mapping Table Card -->
+<div class="card" style="border-top: 4px solid var(--gold-primary);">
+  <div class="card-header">
+    <h2 class="card-title">
+      <span class="card-title-icon">📊</span> Course Learning Outcome (CLO) Feature Matrix
+    </h2>
+    <span class="badge badge-gold">Full Specification Coverage</span>
+  </div>
+
+  <div class="table-responsive">
+    <table class="custom-table">
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>Learning Outcome</th>
+          <th>Website Feature / Page</th>
+          <th>Data Structure / Class</th>
+          <th>Key Operations</th>
+          <th>Time Complexity</th>
+          <th>Space</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Phase 1: CLO1 -->
+        <tr>
+          <td><span class="badge badge-gold">Phase 1</span></td>
+          <td><strong>CLO1</strong></td>
+          <td><strong>Guest & Vendor Management</strong> (<code>/guests</code>)</td>
+          <td><code>LinkedList</code> &amp; <code>GuestNode</code></td>
+          <td>Insert (Head, Tail, Pos), Delete, Search, Update, Display</td>
+          <td>
+            Head Insert: <span class="complexity-pill">O(1)</span><br>
+            Tail/Pos: <span class="complexity-pill">O(n)</span><br>
+            Search/Del: <span class="complexity-pill">O(n)</span>
+          </td>
+          <td>O(n)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-gold">Phase 1</span></td>
+          <td><strong>CLO1</strong></td>
+          <td><strong>RSVP & Booking Queue</strong> (<code>/queue</code>)</td>
+          <td><code>BookingQueue</code> &amp; <code>QueueNode</code></td>
+          <td>Enqueue (rear), Dequeue (front), Peek, Traversal</td>
+          <td>
+            Enqueue: <span class="complexity-pill">O(1)</span><br>
+            Dequeue: <span class="complexity-pill">O(1)</span><br>
+            Peek: <span class="complexity-pill">O(1)</span>
+          </td>
+          <td>O(n)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-gold">Phase 1</span></td>
+          <td><strong>CLO1</strong></td>
+          <td><strong>Undo Action Engine</strong> (<code>/undo</code>)</td>
+          <td><code>ActionStack</code> (List-Based LIFO)</td>
+          <td>Push (action log), Pop (revert state), Peek, Display</td>
+          <td>
+            Push: <span class="complexity-pill">O(1)</span><br>
+            Pop: <span class="complexity-pill">O(1)</span><br>
+            Peek: <span class="complexity-pill">O(1)</span>
+          </td>
+          <td>O(n)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-gold">Phase 1</span></td>
+          <td><strong>CLO1</strong></td>
+          <td><strong>Budget Calculator</strong> (<code>/budget</code>)</td>
+          <td><code>ArrayStack</code> &amp; <code>BudgetExpressionEvaluator</code></td>
+          <td>Shunting-Yard Infix to Postfix conversion, Postfix evaluation</td>
+          <td>
+            Conversion: <span class="complexity-pill">O(n)</span><br>
+            Evaluation: <span class="complexity-pill">O(n)</span>
+          </td>
+          <td>O(n)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-gold">Phase 1</span></td>
+          <td><strong>CLO1</strong></td>
+          <td><strong>Efficiency Lab</strong> (<code>/efficiency</code>)</td>
+          <td>Iterative vs. Recursive Functions</td>
+          <td>Budget summation loop vs. head-and-tail recursion</td>
+          <td>
+            Both: <span class="complexity-pill">O(n)</span>
+          </td>
+          <td>
+            Iter: <span class="complexity-pill">O(1)</span><br>
+            Rec: <span class="complexity-pill">O(n)</span>
+          </td>
+        </tr>
+
+        <!-- Phase 2: CLO2 -->
+        <tr>
+          <td><span class="badge badge-category">Phase 2</span></td>
+          <td><strong>CLO2</strong></td>
+          <td><strong>Event Milestone Hierarchy</strong> (<code>/hierarchy</code>)</td>
+          <td><code>BinaryTree</code> &amp; <code>TreeNode</code></td>
+          <td>Add Child (Left/Right), Preorder, Inorder, Postorder Traversals, CSS Tree</td>
+          <td>
+            Traversals: <span class="complexity-pill">O(n)</span><br>
+            Add/Find: <span class="complexity-pill">O(n)</span>
+          </td>
+          <td>O(h) call stack</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-category">Phase 2</span></td>
+          <td><strong>CLO2</strong></td>
+          <td><strong>Event Storage & Search</strong> (<code>/search_tree</code>)</td>
+          <td><code>BinarySearchTree</code> &amp; <code>BSTNode</code></td>
+          <td>Insert, Search with path logging &amp; comparisons, Delete, Inorder</td>
+          <td>
+            Avg Search: <span class="complexity-pill">O(log n)</span><br>
+            Worst: <span class="complexity-pill">O(n)</span><br>
+            Inorder: <span class="complexity-pill">O(n)</span>
+          </td>
+          <td>O(h)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-category">Phase 2</span></td>
+          <td><strong>CLO2</strong></td>
+          <td><strong>Venue Logistics Network</strong> (<code>/venue_graph</code>)</td>
+          <td><code>Graph</code> (Adjacency List)</td>
+          <td>Add Vertex, Add Weighted Edge, Display List</td>
+          <td>
+            Add Node/Edge: <span class="complexity-pill">O(1)</span><br>
+            Adjacency: <span class="complexity-pill">O(V + E)</span>
+          </td>
+          <td>O(V + E)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-category">Phase 2</span></td>
+          <td><strong>CLO2</strong></td>
+          <td><strong>Venue Route Reachability</strong> (<code>/venue_graph</code>)</td>
+          <td>BFS &amp; DFS Traversal Engine</td>
+          <td>Breadth-First Search (Queue), Depth-First Search (Stack)</td>
+          <td>
+            BFS: <span class="complexity-pill">O(V + E)</span><br>
+            DFS: <span class="complexity-pill">O(V + E)</span>
+          </td>
+          <td>O(V)</td>
+        </tr>
+
+        <!-- Phase 3: CLO3 -->
+        <tr>
+          <td><span class="badge badge-confirmed">Phase 3</span></td>
+          <td><strong>CLO3</strong></td>
+          <td><strong>Guest Search Comparison</strong> (<code>/data-lab</code>)</td>
+          <td>Linear Search vs. Binary Search</td>
+          <td>Sequential item scan vs. divide-and-conquer interval halving</td>
+          <td>
+            Linear: <span class="complexity-pill">O(n)</span><br>
+            Binary: <span class="complexity-pill">O(log n)</span>
+          </td>
+          <td>O(1)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-confirmed">Phase 3</span></td>
+          <td><strong>CLO3</strong></td>
+          <td><strong>Sorting Lab</strong> (<code>/data-lab</code>, <code>/guests</code>)</td>
+          <td>Merge, Quick, Insertion (plus Bubble, Selection)</td>
+          <td>Divide-and-conquer merge, partitioning, element shifting; ascending / descending</td>
+          <td>
+            Merge: <span class="complexity-pill">O(n log n)</span><br>
+            Quick: <span class="complexity-pill">O(n log n) avg</span><br>
+            Insertion: <span class="complexity-pill">O(n²)</span>
+          </td>
+          <td>Merge O(n), Quick O(log n), others O(1)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-confirmed">Phase 3</span></td>
+          <td><strong>CLO3</strong></td>
+          <td><strong>Analysis Workflow</strong> (<code>/data-lab</code>)</td>
+          <td>Sorting + Searching together</td>
+          <td>Validate, Merge Sort, binary-search lookup / rank / range query, Top-N and statistics</td>
+          <td>
+            Sort: <span class="complexity-pill">O(n log n)</span><br>
+            Lookup &amp; range bounds: <span class="complexity-pill">O(log n)</span>
+          </td>
+          <td>O(n)</td>
+        </tr>
+
+        <tr>
+          <td><span class="badge badge-confirmed">Phase 3</span></td>
+          <td><strong>CLO3</strong></td>
+          <td><strong>Heap / Priority Processing</strong> (<code>/data-lab</code>)</td>
+          <td>Array-based Min / Max Heap (<code>ds/heap.py</code>)</td>
+          <td>Insert (sift up), Extract (sift down), Peek; Top-K and priority order</td>
+          <td>
+            Insert / Extract: <span class="complexity-pill">O(log n)</span><br>
+            Peek: <span class="complexity-pill">O(1)</span>
+          </td>
+          <td>O(n)</td>
+        </tr>
+
+        <!-- Phase 3: Activity Selection Lab -->
+        <tr>
+          <td><span class="badge badge-gold">Phase 3</span></td>
+          <td><strong>CLO3</strong></td>
+          <td><strong>Activity Selection</strong> (<code>/greedy</code>)</td>
+          <td>Greedy Interval Scheduling (<code>ds/greedy.py</code>)</td>
+          <td>Sort by earliest end date (Merge Sort), linear greedy scan (start &ge; last end)</td>
+          <td>
+            Sort: <span class="complexity-pill">O(n log n)</span><br>
+            Greedy Scan: <span class="complexity-pill">O(n)</span>
+          </td>
+          <td>O(n)</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pedagogical Architecture Deep Dive -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <span class="card-title-icon">🎯</span> Why In-Memory Pure Structures?
+      </h3>
+    </div>
+    <p>
+      In production systems, frameworks like Django or SQLAlchemy wrap SQL queries, abstracting away the internal mechanics of memory management and algorithmic overhead.
+    </p>
+    <p>
+      By eliminating all database abstractions and enforcing pure Python classes:
+    </p>
+    <ul style="padding-left: 1.25rem; font-size: 0.88rem; color: var(--text-secondary);">
+      <li>Students observe direct pointer manipulation (<code>node.next</code>, <code>node.left</code>, <code>node.right</code>).</li>
+      <li>Invariants like the BST property (<code>left &lt; root &lt; right</code>) or FIFO/LIFO disciplines are strictly maintained by code rather than database constraints.</li>
+      <li>Empirical execution times match theoretical Big-O curves (e.g. logarithmic halving in BST search vs sequential scans in LinkedList).</li>
+      <li>Disjoint-Set (Union-Find) directly visualizes path compression flattening trees to near-constant time.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <span class="card-title-icon">🏛️</span> Real-World Wedding Parallels
+      </h3>
+    </div>
+    <ul style="padding-left: 1.25rem; font-size: 0.88rem; color: var(--text-secondary);">
+      <li><strong>Linked List (Seating):</strong> Accommodates dynamic last-minute RSVP additions between banquet tables without rearranging all subsequent guests.</li>
+      <li><strong>Queue (Reservations):</strong> Guarantees fair arrival-order approvals for limited ballroom dates.</li>
+      <li><strong>Stack (Undo):</strong> Prevents catastrophic event planner mistakes by providing instant rollback.</li>
+      <li><strong>Binary Tree (Ceremony):</strong> Naturally represents milestone dependencies (Ceremony rites vs Reception gala).</li>
+      <li><strong>Graph (Logistics):</strong> Solves routing and travel dispatch between airport, hotels, florist studios, and ballrooms.</li>
+      <li><strong>Greedy Activity Selection:</strong> Maximizes the number of non-overlapping wedding bookings scheduled in limited venue days.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

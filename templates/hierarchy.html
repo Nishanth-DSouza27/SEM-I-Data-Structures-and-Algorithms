@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Event Hierarchy & Binary Tree Visualizer{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Wedding Event Hierarchy (Binary Tree)</h1>
+    <p class="page-tagline">
+      A hierarchical <strong>Binary Tree</strong> (CLO2) modeling the structured milestone progression of the celebration. Features interactive node branching, a <strong>pure CSS visual tree diagram</strong>, and comprehensive Inorder, Preorder, and Postorder traversals.
+    </p>
+  </div>
+  <div class="header-actions">
+    <form action="{{ url_for('reset_hierarchy') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-secondary btn-sm">
+        <span>🔄 Reset Default Hierarchy</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: Binary Tree & Tree Traversals</span>
+  </div>
+  <p>
+    A <strong>Binary Tree</strong> organizes hierarchical relationships where each node branches to at most two children: <strong>Left</strong> and <strong>Right</strong>. 
+    Here, the master wedding celebration branches into two major ceremonial tracks (Sacred Ceremony on the left, Grand Reception on the right), which in turn branch into focused sub-events.
+  </p>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+    <span class="complexity-pill">Preorder (Root → Left → Right): O(n)</span>
+    <span class="complexity-pill">Inorder (Left → Root → Right): O(n)</span>
+    <span class="complexity-pill">Postorder (Left → Right → Root): O(n)</span>
+    <span class="complexity-pill">Total Nodes: {{ total_nodes }}</span>
+    <span class="complexity-pill">Tree Height: {{ tree_height }}</span>
+  </div>
+</div>
+
+<!-- Phase 2: Animated Node View -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><span class="card-title-icon">✨</span> Animated Node View - Traversal Visitor</h3>
+    <span class="badge badge-gold">Live Animation</span>
+  </div>
+  <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 0.9rem;">A glowing token walks the real tree built from your data. Pick a traversal to see the exact visiting order, or add a sub-event to watch it attach to its parent.</p>
+  <div id="ea-stage"></div>
+</div>
+
+<!-- Pure CSS Visual Tree Diagram -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span class="card-title-icon">🌳</span> Visual Hierarchy Diagram (Pure CSS Connector Lines)
+    </h3>
+    <span class="badge badge-gold">Zero JavaScript Diagramming</span>
+  </div>
+
+  <div class="tree-container">
+    {% macro render_node(node, side_label='') %}
+      {% if node %}
+        <li>
+          <div class="tree-node-card">
+            {% if side_label %}
+              <span class="tree-branch-tag">{{ side_label }}</span>
+            {% endif %}
+            <div class="tree-node-title">{{ node.name }}</div>
+            {% if node.details %}
+              <div class="tree-node-meta">{{ node.details }}</div>
+            {% endif %}
+          </div>
+
+          {% if node.left or node.right %}
+            <ul>
+              {% if node.left %}
+                {{ render_node(node.left, 'Left Branch') }}
+              {% endif %}
+              {% if node.right %}
+                {{ render_node(node.right, 'Right Branch') }}
+              {% endif %}
+            </ul>
+          {% endif %}
+        </li>
+      {% endif %}
+    {% endmacro %}
+
+    <div class="tree">
+      <ul>
+        {{ render_node(tree_dict, 'Master Root') }}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="grid-1-2">
+  <!-- Left Column: Add Child Node Form -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">➕</span> Add Sub-Event Node
+        </h3>
+      </div>
+
+      <form action="{{ url_for('add_tree_node') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="parent_name">Select Parent Event *</label>
+          <select id="parent_name" name="parent_name" class="form-select" required>
+            {% for name in available_parents %}
+              <option value="{{ name }}">{{ name }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">Choose which node will be the parent.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="child_name">New Sub-Event Name *</label>
+          <input type="text" id="child_name" name="child_name" class="form-control" placeholder="e.g. Midnight Fireworks Gala" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="branch_side">Branch Position *</label>
+          <select id="branch_side" name="side" class="form-select" required>
+            <option value="left">Left Child Pointer</option>
+            <option value="right">Right Child Pointer</option>
+          </select>
+          <div class="form-hint">Each binary node can only accommodate 1 Left child and 1 Right child.</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="details">Sub-Event Notes / Schedule</label>
+          <input type="text" id="details" name="details" class="form-control" placeholder="e.g. 11:30 PM - Lawn Terrace">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>Attach Node to Binary Tree</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Column: Traversal Results -->
+  <div>
+    <!-- Preorder Traversal -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title" style="font-size: 1.15rem;">
+          <span class="card-title-icon">1️⃣</span> Preorder Traversal (Root → Left → Right)
+        </h3>
+        <span class="badge badge-gold">Top-Down Serialization</span>
+      </div>
+      <p class="text-muted" style="font-size: 0.85rem;">
+        Visits the root before its subtrees. Ideal for cloning a tree or writing out the hierarchical agenda.
+      </p>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;">
+        {% for item in preorder %}
+          <div style="background: var(--bg-alt); padding: 0.4rem 0.75rem; border-radius: 6px; border: 1px solid var(--border-color); font-size: 0.85rem;">
+            <strong>{{ loop.index }}.</strong> {{ item.name }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Inorder Traversal -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title" style="font-size: 1.15rem;">
+          <span class="card-title-icon">2️⃣</span> Inorder Traversal (Left → Root → Right)
+        </h3>
+        <span class="badge badge-category">Symmetric Traversal</span>
+      </div>
+      <p class="text-muted" style="font-size: 0.85rem;">
+        Visits the entire left subtree first, then the root, then the right subtree.
+      </p>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;">
+        {% for item in inorder %}
+          <div style="background: #F0EDF5; color: #5E35B1; padding: 0.4rem 0.75rem; border-radius: 6px; border: 1px solid #D1C4E9; font-size: 0.85rem;">
+            <strong>{{ loop.index }}.</strong> {{ item.name }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Postorder Traversal -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title" style="font-size: 1.15rem;">
+          <span class="card-title-icon">3️⃣</span> Postorder Traversal (Left → Right → Root)
+        </h3>
+        <span class="badge badge-confirmed">Bottom-Up Tear-Down</span>
+      </div>
+      <p class="text-muted" style="font-size: 0.85rem;">
+        Visits both children before the root. Ideal for post-event venue cleanup, dependency resolution, or memory deallocation.
+      </p>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;">
+        {% for item in postorder %}
+          <div style="background: #EAF5ED; color: #1F7A3E; padding: 0.4rem 0.75rem; border-radius: 6px; border: 1px solid #B8E4C7; font-size: 0.85rem;">
+            <strong>{{ loop.index }}.</strong> {{ item.name }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/anim.js') }}"></script>
+<script>
+EAAnim.tree({
+  tree: {{ tree_dict|tojson }},
+  orders: {
+    pre: {{ preorder|map(attribute='name')|list|tojson }},
+    ino: {{ inorder|map(attribute='name')|list|tojson }},
+    post: {{ postorder|map(attribute='name')|list|tojson }}
+  },
+  anim: {{ anim|tojson }}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block title %}Data Lab - Searching, Sorting & Heap{% endblock %}
+
+{# ---------- reusable pieces ---------- #}
+{% macro ds_select(id, selected, dsets=None) %}
+{% set d_dict = dsets if dsets is not none else datasets %}
+<select id="{{ id }}_ds" name="dataset" class="form-select lab-ds" data-target="{{ id }}_field">
+  {% for k, d in d_dict.items() %}
+  <option value="{{ k }}" {{ 'selected' if k == selected }}>{{ d.label }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro field_select(id, ds, selected, numeric_only=False, dsets=None) %}
+{% set d_dict = dsets if dsets is not none else datasets %}
+<select id="{{ id }}_field" name="field" class="form-select" data-numeric-only="{{ 1 if numeric_only else 0 }}">
+  {% for k, label in d_dict[ds].fields %}
+    {% if not numeric_only or k in d_dict[ds].numeric %}
+    <option value="{{ k }}" {{ 'selected' if k == selected }}>{{ label }}</option>
+    {% endif %}
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro heap_row(t) %}
+<div class="heap-row"><span class="heap-label">{{ t.label }}{% if t.swaps %} <em>({{ t.swaps }} swap{{ 's' if t.swaps != 1 }})</em>{% endif %}</span>
+  <span class="heap-arr">
+    {% for v in t.array %}<span class="ea-chip{{ ' ea-top' if loop.first }}">{{ v }}</span>{% else %}<span class="ea-chip ea-empty">empty</span>{% endfor %}
+  </span></div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Data Lab: Searching, Sorting &amp; Heap</h1>
+    <p class="page-tagline">
+      Phase 3 &bull; CLO 3 &mdash; Data processing on the live data of this project
+      (bookings, guests and pending requests): searching, sorting and a basic heap.
+    </p>
+  </div>
+  <div class="header-actions">
+    <form action="{{ url_for('load_sample_data') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-secondary"><span>🔄 Reload Sample Data</span></button>
+    </form>
+  </div>
+</div>
+
+<div class="cs-note">
+  <div class="cs-note-header"><span>💡 What is in this lab</span></div>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.25rem;">
+    <a class="complexity-pill" href="#lab-viz">📈 Visualization</a>
+    <a class="complexity-pill" href="#lab-search">1. Linear &amp; Binary Search</a>
+    <a class="complexity-pill" href="#lab-sort">2. Merge Sort</a>
+    <a class="complexity-pill" href="#lab-heap">3. Heap / Priority Processing</a>
+  </div>
+</div>
+
+
+<!-- ============ VISUALIZATION (separate module, top of page) ============ -->
+<div id="lab-viz" style="margin-bottom:1.5rem;scroll-margin-top:90px;">
+  <div class="card-header" style="margin-bottom:.75rem;"><h3 class="card-title"><span class="card-title-icon">🥧</span> Data Visualization</h3></div>
+  <div class="grid-2">
+    {% for c in charts %}
+    <div class="card">
+      <h4 style="margin-bottom:.15rem;">{{ c.title }}</h4>
+      <p class="text-muted" style="font-size:.8rem;margin-bottom:.5rem;">{{ c.n }} records &bull; slices ordered by Merge Sort ({{ c.cmp }} comparisons)</p>
+      <div class="viz-wrap">
+        <div id="viz-chart-{{ c.id }}" class="viz-chart"></div>
+        <div class="table-responsive viz-legend"><table class="custom-table"><tbody>
+          {% for x in c.slices %}<tr>
+            <td><span class="viz-dot" data-chart="{{ c.id }}" data-i="{{ loop.index0 }}"></span></td>
+            <td>{{ x.label }}</td>
+            <td>{% if c.is_money %}₹{{ '{:,.0f}'.format(x.value) }}{% else %}{{ x.value|int }}{% endif %}</td>
+            <td>{{ x.percent }}%</td></tr>{% endfor %}
+        </tbody></table></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- ============ 1. SEARCH ============ -->
+  <div class="card" id="lab-search">
+    <div class="card-header"><h3 class="card-title"><span class="card-title-icon">🔍</span> 1. Linear Search vs Binary Search</h3></div>
+    <p class="text-muted" style="font-size:.88rem;margin-bottom:.75rem;">
+      Linear search scans the data as stored. Binary search first sorts a copy (Merge Sort), then halves the range each step.
+      Exact match (not case sensitive).
+    </p>
+    <form action="{{ url_for('data_lab_search') }}#results" method="POST" data-jump="1">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Dataset</label>{{ ds_select('s', ds, search_datasets) }}</div>
+        <div class="form-group"><label class="form-label">Search field</label>{{ field_select('s', ds, field, False, search_datasets) }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s_value">Value to find</label>
+        <input id="s_value" name="value" class="form-control" value="{{ form.get('value', '') if result_tab == 'search' else '' }}" placeholder="e.g. 101, Anne Elliot, or Grand Ballroom" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Show trace for</label>
+        <select name="algo" class="form-select">
+          <option value="both" {{ 'selected' if form.get('algo','both') == 'both' }}>Both algorithms</option>
+          <option value="linear" {{ 'selected' if form.get('algo') == 'linear' }}>Linear only</option>
+          <option value="binary" {{ 'selected' if form.get('algo') == 'binary' }}>Binary only</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" type="submit">Run Search</button>
+    </form>
+  </div>
+
+  <!-- ============ 2. SORT ============ -->
+  <div class="card" id="lab-sort">
+    <div class="card-header"><h3 class="card-title"><span class="card-title-icon">🔀</span> 2. Merge Sort</h3></div>
+    <p class="text-muted" style="font-size:.88rem;margin-bottom:.75rem;">
+      Sort records using Merge Sort (divide-and-conquer, O(n log n)). Use a larger test size to observe timing at scale.
+    </p>
+    <form action="{{ url_for('data_lab_sort') }}#results" method="POST" data-jump="1">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Dataset</label>{{ ds_select('o', ds if ds in sort_datasets else 'bookings', sort_datasets) }}</div>
+        <div class="form-group"><label class="form-label">Sort by</label>{{ field_select('o', ds if ds in sort_datasets else 'bookings', field, False, sort_datasets) }}</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Algorithm</label>
+          <select name="algo" class="form-select">
+            {% for k, a in sort_algos.items() %}
+            <option value="{{ k }}" {{ 'selected' if form.get('algo', 'merge') == k and result_tab == 'sort' or (result_tab != 'sort' and k == 'merge') }}>{{ a[0] }} - {{ a[2] }}</option>
+            {% endfor %}
+          </select></div>
+        <div class="form-group"><label class="form-label">Order</label>
+          <select name="order" class="form-select">
+            <option value="asc" {{ 'selected' if form.get('order','asc') == 'asc' }}>Ascending</option>
+            <option value="desc" {{ 'selected' if form.get('order') == 'desc' }}>Descending</option>
+          </select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Data size</label>
+        <select name="scale" class="form-select">
+          <option value="actual">Actual data ({{ record_count }} records)</option>
+          <option value="100" {{ 'selected' if form.get('scale') == '100' }}>Test with 100 generated records</option>
+          <option value="500" {{ 'selected' if form.get('scale') == '500' }}>Test with 500 generated records</option>
+          <option value="1000" {{ 'selected' if form.get('scale') == '1000' }}>Test with 1000 generated records</option>
+        </select></div>
+      <button class="btn btn-secondary" style="width:100%;" type="submit">Execute Sorting</button>
+    </form>
+  </div>
+
+  <!-- ============ 3. HEAP ============ -->
+  <div class="card" id="lab-heap" style="grid-column: span 2;">
+    <div class="card-header"><h3 class="card-title"><span class="card-title-icon">⛰️</span> 3. Heap / Priority Processing</h3></div>
+    <p class="text-muted" style="font-size:.88rem;margin-bottom:.75rem;">
+      Basic array-based heap (insert, extract, peek). Max-Heap gives the highest first, Min-Heap the lowest / earliest first.
+    </p>
+    <form action="{{ url_for('data_lab_heap') }}#results" method="POST" data-jump="1">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Dataset</label>{{ ds_select('h', ds if ds in heap_datasets else 'bookings', heap_datasets) }}</div>
+        <div class="form-group"><label class="form-label">Priority field</label>{{ field_select('h', ds if ds in heap_datasets else 'bookings', field, False, heap_datasets) }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Heap type</label>
+        <select name="kind" class="form-select">
+          <option value="max" {{ 'selected' if form.get('kind','max') == 'max' }}>Max-Heap (highest first)</option>
+          <option value="min" {{ 'selected' if form.get('kind') == 'min' }}>Min-Heap (lowest / earliest first)</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" style="width:100%;" type="submit">Run Heap Demo</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= RESULTS ================= -->
+<div id="results" style="scroll-margin-top:90px;"></div>
+
+{% macro rec_table(rows, ds_key, hilite=None, dsets=None) %}
+{% set d_dict = dsets if dsets is not none else datasets %}
+<div class="table-responsive"><table class="custom-table"><thead><tr>
+  <th>#</th>{% for k, label in d_dict[ds_key].fields %}<th>{{ label }}</th>{% endfor %}
+</tr></thead><tbody>
+{% for r in rows %}<tr {% if hilite is not none and loop.index0 == hilite %}style="background:var(--gold-subtle);"{% endif %}>
+  <td>{{ loop.index }}</td>{% for k, label in d_dict[ds_key].fields %}<td>{{ r.get(k, '') }}</td>{% endfor %}
+</tr>{% endfor %}
+</tbody></table></div>
+{% endmacro %}
+
+{# ---------- SEARCH RESULT ---------- #}
+{% if search %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><span class="card-title-icon">🔍</span> Search result for '{{ search.value }}' in {{ search_datasets[ds].label }}</h3>
+    <span class="badge badge-gold">{{ search.n }} records</span></div>
+  <div class="grid-2">
+    <div class="stat-card"><div class="stat-icon">🔎</div><div class="stat-content">
+      <span class="stat-value">{{ search.linear.comparisons }} comparisons</span>
+      <span class="stat-label">Linear Search | {{ 'FOUND at index ' ~ search.linear.index if search.linear.found else 'NOT FOUND' }}</span>
+      <span class="stat-badge">O(n) | {{ search.linear.time_us }} µs</span></div></div>
+    <div class="stat-card" style="border-left-color:#2E7D32;"><div class="stat-icon">⚡</div><div class="stat-content">
+      <span class="stat-value">{{ search.binary.comparisons }} comparisons</span>
+      <span class="stat-label">Binary Search (on sorted copy) | {{ 'FOUND at sorted index ' ~ search.binary.index if search.binary.found else 'NOT FOUND' }}</span>
+      <span class="stat-badge">O(log n) | {{ search.binary.time_us }} µs &nbsp;+ sort: {{ search.binary.sort_cmp }} comparisons</span></div></div>
+  </div>
+  {% if search.linear.found %}
+  <h5 style="margin:1rem 0 .4rem;">Record found</h5>
+  {{ rec_table([search.linear.record], ds, dsets=search_datasets) }}
+  {% endif %}
+  {% if search.show in ('both', 'linear') %}
+  <h5 style="margin:1rem 0 .4rem;">Linear search trace</h5>
+  <div class="trace-log-wrap">{% for st in search.linear.steps %}
+    <div class="step-card"><div class="step-badge">{{ st.step }}</div><div class="step-info">
+      <strong>{{ st.candidate }}</strong> (index {{ st.index }})<p class="step-meta">{{ st.note }}</p></div></div>{% endfor %}</div>
+  {% endif %}
+  {% if search.show in ('both', 'binary') %}
+  <h5 style="margin:1rem 0 .4rem;">Binary search trace</h5>
+  <div class="trace-log-wrap">{% for st in search.binary.steps %}
+    <div class="step-card"><div class="step-badge">{{ st.step }}</div><div class="step-info">
+      <strong>{{ st.candidate }}</strong> (index {{ st.index }})<p class="step-meta">{{ st.note }}</p></div></div>{% endfor %}</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ---------- SORT RESULT ---------- #}
+{% if sort %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><span class="card-title-icon">🔀</span>
+    {{ sort.chosen.name }} by '{{ sort.field }}' ({{ 'Descending' if sort.reverse else 'Ascending' }})</h3>
+    <span class="badge badge-gold">{{ sort.n }} {{ 'generated' if sort.scaled else '' }} records</span></div>
+  <p class="text-muted">Comparisons: <strong>{{ sort.chosen.comparisons }}</strong> |
+    {{ sort.chosen.op_label|capitalize }}: <strong>{{ sort.chosen.ops }}</strong> |
+    Time: <strong>{{ sort.chosen.time_us }} µs</strong> | Complexity: <strong>{{ sort.chosen.complexity }}</strong></p>
+
+  <div class="grid-2" style="margin-top:.75rem;">
+    <div><h5>Before sorting{{ ' (first 12)' if sort.truncated }}</h5>{{ rec_table(sort.before, ds, dsets=sort_datasets) }}</div>
+    <div><h5>After sorting{{ ' (first 12)' if sort.truncated }}</h5>{{ rec_table(sort.after, ds, dsets=sort_datasets) }}</div>
+  </div>
+
+  <h5 style="margin:1.25rem 0 .4rem;">Algorithm Performance Summary</h5>
+  <div class="table-responsive"><table class="custom-table"><thead><tr>
+    <th>Algorithm</th><th>Complexity</th><th>Comparisons</th><th>Swaps / Shifts / Moves</th><th>Time (µs)</th></tr></thead><tbody>
+    {% for r in sort.table %}<tr {% if r.name == sort.fastest %}style="background:var(--gold-subtle);"{% endif %}>
+      <td><strong>{{ r.name }}</strong>{% if r.name == sort.fastest %} ⚡{% endif %}</td><td>{{ r.complexity }}</td>
+      <td>{{ r.comparisons }}</td><td>{{ r.ops }} {{ r.op_label }}</td><td>{{ r.time_us }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if not sort.scaled %}<p class="form-hint">Tip: with only a few records the execution time is very small. Choose 500 or 1000 generated records to observe timing at scale.</p>{% endif %}
+</div>
+{% endif %}
+
+{# ---------- HEAP RESULT ---------- #}
+{% if heap %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title"><span class="card-title-icon">⛰️</span>
+    {{ heap.kind }} on '{{ heap.field }}' &mdash; {{ 'process all by priority' if heap.mode == 'all' else 'Top-' ~ heap.result|length }}</h3>
+    <span class="badge badge-gold">{{ heap.total_swaps }} swaps total</span></div>
+  <p class="text-muted">Insert and extract are each <strong>O(log n)</strong>, peek is <strong>O(1)</strong>. The first chip in each array is the root (top priority).
+    Peek at start: <strong>{{ heap.peek.get(heap.field) if heap.peek else '-' }}</strong></p>
+
+  <h5 style="margin:1rem 0 .4rem;">Result order</h5>
+  {{ rec_table(heap.result, ds, dsets=heap_datasets) }}
+
+  <h5 style="margin:1rem 0 .4rem;">Building the heap (insert one by one)</h5>
+  <div class="heap-box">{% for t in heap.insert_trace %}{{ heap_row(t) }}{% endfor %}</div>
+  <h5 style="margin:1rem 0 .4rem;">Extracting from the top</h5>
+  <div class="heap-box">{% for t in heap.extract_trace %}{{ heap_row(t) }}{% endfor %}</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ---------- Visualization module: draw every chart as SVG on load ---------- */
+(function () {
+  var CHARTS = {{ charts|tojson }};
+  var COLORS = ['#C5A059', '#8E5A6B', '#4F7C82', '#D98E73', '#6B8F5A', '#7A6AA8', '#B8860B', '#A0522D', '#3E6B9A', '#C46C9B'];
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+  function col(i) { return COLORS[i % COLORS.length]; }
+
+  CHARTS.forEach(function (C) {
+    var S = C.slices, TYPE = C.chart, MONEY = C.is_money, box = document.getElementById('viz-chart-' + C.id);
+    function fmt(v) { return MONEY ? '₹' + Math.round(v).toLocaleString() : String(Math.round(v)); }
+    document.querySelectorAll('.viz-dot[data-chart="' + C.id + '"]').forEach(function (d) { d.style.background = col(+d.getAttribute('data-i')); });
+    var total = S.reduce(function (a, x) { return a + x.value; }, 0) || 1;
+    var tip = document.createElement('div'); tip.className = 'viz-tip'; box.appendChild(tip);
+    function show(e, x) { tip.textContent = x.label + ': ' + fmt(x.value) + ' (' + x.percent + '%)'; tip.style.opacity = 1;
+      var r = box.getBoundingClientRect(); tip.style.left = (e.clientX - r.left + 12) + 'px'; tip.style.top = (e.clientY - r.top + 12) + 'px'; }
+    function hide() { tip.style.opacity = 0; }
+
+    if (TYPE === 'bar') {
+      var W = 420, rowH = 38, H = S.length * rowH + 20, labW = 130, max = Math.max.apply(null, S.map(function (x) { return x.value; })) || 1;
+      var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'viz-svg' }, box);
+      S.forEach(function (x, i) {
+        var y = 10 + i * rowH, w = (W - labW - 50) * x.value / max;
+        var t = el('text', { x: labW - 8, y: y + 20, 'text-anchor': 'end', 'class': 'viz-lbl' }, svg);
+        t.textContent = x.label.length > 20 ? x.label.slice(0, 19) + '…' : x.label;
+        var r = el('rect', { x: labW, y: y, width: Math.max(w, 2), height: 26, rx: 5, fill: col(i) }, svg);
+        r.addEventListener('mousemove', function (e) { show(e, x); }); r.addEventListener('mouseleave', hide);
+        var v = el('text', { x: labW + w + 6, y: y + 19, 'class': 'viz-lbl' }, svg); v.textContent = fmt(x.value);
+      });
+    } else {
+      var size = 320, c = size / 2, R = 140, r0 = TYPE === 'donut' ? 78 : 0;
+      var svg2 = el('svg', { viewBox: '0 0 ' + size + ' ' + size, 'class': 'viz-svg viz-svg-pie' }, box);
+      var a0 = -Math.PI / 2;
+      S.forEach(function (x, i) {
+        var frac = x.value / total, a1 = a0 + frac * 2 * Math.PI, node;
+        if (S.length === 1) {
+          node = el('circle', { cx: c, cy: c, r: R, fill: col(i) }, svg2);
+        } else {
+          var big = frac > 0.5 ? 1 : 0;
+          var p = function (ang, rad) { return (c + rad * Math.cos(ang)) + ' ' + (c + rad * Math.sin(ang)); };
+          var d = r0
+            ? 'M ' + p(a0, R) + ' A ' + R + ' ' + R + ' 0 ' + big + ' 1 ' + p(a1, R) + ' L ' + p(a1, r0) + ' A ' + r0 + ' ' + r0 + ' 0 ' + big + ' 0 ' + p(a0, r0) + ' Z'
+            : 'M ' + c + ' ' + c + ' L ' + p(a0, R) + ' A ' + R + ' ' + R + ' 0 ' + big + ' 1 ' + p(a1, R) + ' Z';
+          node = el('path', { d: d, fill: col(i) }, svg2);
+        }
+        node.setAttribute('class', 'viz-slice'); node.setAttribute('stroke', 'var(--bg-surface)'); node.setAttribute('stroke-width', 2);
+        node.addEventListener('mousemove', function (e) { show(e, x); }); node.addEventListener('mouseleave', hide);
+        if (frac >= 0.06) {
+          var mid = (a0 + a1) / 2, rr = r0 ? (R + r0) / 2 : R * 0.62;
+          var t = el('text', { x: c + rr * Math.cos(mid), y: c + rr * Math.sin(mid) + 4, 'text-anchor': 'middle', 'class': 'viz-pct' }, svg2);
+          t.textContent = x.percent + '%';
+        }
+        a0 = a1;
+      });
+      if (r0) { var ct = el('text', { x: c, y: c - 2, 'text-anchor': 'middle', 'class': 'viz-center' }, svg2); ct.textContent = fmt(total);
+                var cs = el('text', { x: c, y: c + 16, 'text-anchor': 'middle', 'class': 'viz-lbl' }, svg2); cs.textContent = 'total'; }
+    }
+  });
+})();
+
+/* Keep the field list in step with the chosen dataset (display only). */
+(function () {
+  var DATA = {{ datasets|tojson }};
+  var SEARCH_DATA = {{ search_datasets|tojson }};
+  var SORT_DATA = {{ sort_datasets|tojson }};
+  var HEAP_DATA = {{ heap_datasets|tojson }};
+  document.querySelectorAll('.lab-ds').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      var targetId = sel.getAttribute('data-target');
+      var f = document.getElementById(targetId);
+      if (!f) return;
+      var sourceData = DATA;
+      if (targetId && targetId.indexOf('s_') === 0) sourceData = SEARCH_DATA;
+      else if (targetId && targetId.indexOf('o_') === 0) sourceData = SORT_DATA;
+      else if (targetId && targetId.indexOf('h_') === 0) sourceData = HEAP_DATA;
+      var d = sourceData[sel.value], numOnly = f.getAttribute('data-numeric-only') === '1';
+      f.innerHTML = '';
+      if (!d) return;
+      d.fields.forEach(function (p) {
+        if (numOnly && d.numeric.indexOf(p[0]) < 0) return;
+        var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; f.appendChild(o);
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

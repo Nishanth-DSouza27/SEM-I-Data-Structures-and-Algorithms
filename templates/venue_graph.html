@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}Venue Logistics & Graph Network{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Venue Logistics & Travel Routes (Graph)</h1>
+    <p class="page-tagline">
+      A <strong>Graph</strong> network represented via an <strong>Adjacency List</strong> (CLO2). Models physical wedding venues, hotels, transit hubs, and vendor headquarters with weighted travel distances. Features interactive <strong>BFS and DFS traversals</strong> to assess network reachability.
+    </p>
+  </div>
+  <div class="header-actions">
+    <form action="{{ url_for('reload_sample_graph') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-secondary btn-sm">
+        <span>🔄 Reset Default Network</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: Adjacency List & Graph Traversals</span>
+  </div>
+  <p>
+    An <strong>Adjacency List</strong> stores a collection of lists for each vertex <em>V</em> containing its incident edges. 
+    It consumes <strong>O(V + E)</strong> memory, avoiding the quadratic <strong>O(V²)</strong> space required by an adjacency matrix.
+    <strong>Breadth-First Search (BFS)</strong> traverses neighbor nodes level-by-level using our custom linked FIFO queue, discovering minimum route hops.
+    <strong>Depth-First Search (DFS)</strong> plunges along branches using a stack to verify full reachability.
+  </p>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+    <span class="complexity-pill">Space Complexity: O(V + E)</span>
+    <span class="complexity-pill">BFS Traversal Time: O(V + E)</span>
+    <span class="complexity-pill">DFS Traversal Time: O(V + E)</span>
+    <span class="complexity-pill">Total Venues: {{ nodes|length }}</span>
+  </div>
+</div>
+
+<!-- Traversal Testing Section -->
+<div class="card" style="border-top: 4px solid var(--gold-primary);">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span class="card-title-icon">🧭</span> Graph Reachability & Traversal Engine
+    </h3>
+    <span class="badge badge-gold">BFS & DFS Traversal</span>
+  </div>
+
+  <form action="{{ url_for('traverse_graph') }}" method="POST">
+    <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+      <div style="flex: 1; min-width: 240px;">
+        <label class="form-label" for="start_node">Select Starting Location *</label>
+        <select id="start_node" name="start_node" class="form-select" required>
+          {% for name, meta in nodes.items() %}
+            <option value="{{ name }}" {% if selected_start == name %}selected{% endif %}>
+              {{ name }} ({{ meta.category }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="min-width: 180px;">
+        <label class="form-label" for="traversal_type">Traversal Algorithm</label>
+        <select id="traversal_type" name="traversal_type" class="form-select">
+          <option value="bfs" {% if selected_type == 'bfs' %}selected{% endif %}>Breadth-First Search (BFS - Queue)</option>
+          <option value="dfs" {% if selected_type == 'dfs' %}selected{% endif %}>Depth-First Search (DFS - Stack)</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        <span>Execute Traversal</span>
+      </button>
+    </div>
+  </form>
+
+  <!-- Traversal Result Output -->
+  {% if traversal_order %}
+    <div style="background: var(--bg-alt); padding: 1.5rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color); margin-top: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+          <h4>{{ "Breadth-First Search (BFS)" if selected_type == 'bfs' else "Depth-First Search (DFS)" }} Results</h4>
+          <p class="text-muted" style="margin-bottom: 0;">
+            Origin: <strong>{{ selected_start }}</strong> | Reachable Venues: <strong>{{ reachable_count }} of {{ nodes|length }}</strong>
+          </p>
+        </div>
+        <span class="badge badge-confirmed">Network Traversable</span>
+      </div>
+
+      <!-- Visiting Order Badges -->
+      <div style="margin-bottom: 1.25rem;">
+        <strong style="font-size: 0.88rem; display: block; margin-bottom: 0.5rem;">Sequential Visiting Order:</strong>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          {% for item in traversal_order %}
+            <div style="background: #FFFFFF; border: 1.5px solid var(--gold-primary); padding: 0.4rem 0.85rem; border-radius: 8px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 0.4rem;">
+              <strong style="color: var(--gold-dark); font-size: 0.85rem;">#{{ loop.index }}</strong>
+              <span style="font-weight: 600; font-size: 0.88rem;">{{ item.name }}</span>
+              {% if item.level is defined %}
+                <span class="badge badge-gold" style="font-size: 0.68rem;">Hop Level {{ item.level }}</span>
+              {% endif %}
+            </div>
+            {% if not loop.last %}
+              <span style="color: var(--gold-dark); font-weight: bold;">➔</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Traversal Trace Logs -->
+      {% if trace_steps and trace_steps|length > 0 %}
+        <strong style="font-size: 0.88rem; display: block; margin-bottom: 0.4rem;">
+          {{ "FIFO Queue Operations Trace:" if selected_type == 'bfs' else "LIFO Stack Operations Trace:" }}
+        </strong>
+        <div class="trace-log-wrap" style="max-height: 240px;">
+          {% for step in trace_steps %}
+            <div class="step-card">
+              <div class="step-badge">{{ step.step }}</div>
+              <div class="step-info">
+                <strong>{{ step.action }}</strong>
+                <p class="step-meta">
+                  {% if step.queue_snapshot is defined %}
+                    Queue State: {{ step.queue_snapshot }}
+                  {% elif step.stack_snapshot is defined %}
+                    Stack State: {{ step.stack_snapshot }}
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Forms & Adjacency List Grid -->
+<!-- Phase 2: Animated Node View -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title"><span class="card-title-icon">✨</span> Animated Node View - BFS Queue & DFS Stack</h3>
+    <span class="badge badge-gold">Live Animation</span>
+  </div>
+  <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 0.9rem;">Run a traversal above and watch the token move along real routes while the custom Queue (BFS) or Stack (DFS) fills and empties.</p>
+  <div id="ea-stage"></div>
+</div>
+
+<div class="grid-1-2">
+  <!-- Left Column: Add Node & Add Edge -->
+  <div>
+    <!-- Add Node Form -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">📍</span> Add Venue / Location Node
+        </h3>
+      </div>
+
+      <form action="{{ url_for('add_graph_node') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="node_name">Location Name *</label>
+          <input type="text" id="node_name" name="name" class="form-control" placeholder="e.g. Royal Botanical Pavilion" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="node_category">Category</label>
+          <select id="node_category" name="category" class="form-select">
+            <option value="Main Venue">Main Venue</option>
+            <option value="Secondary Venue">Secondary Venue</option>
+            <option value="Lodging">Lodging</option>
+            <option value="Transit Hub">Transit Hub</option>
+            <option value="Vendor">Vendor</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="node_desc">Description / Role</label>
+          <input type="text" id="node_desc" name="description" class="form-control" placeholder="e.g. Lawn setting for outdoor rituals">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>Add Node to Graph (O(1))</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Add Edge Form -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">🛣️</span> Add Travel Route (Edge)
+        </h3>
+      </div>
+
+      <form action="{{ url_for('add_graph_edge') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="edge_u">Origin Location *</label>
+          <select id="edge_u" name="u" class="form-select" required>
+            {% for name in nodes.keys() %}
+              <option value="{{ name }}">{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="edge_v">Destination Location *</label>
+          <select id="edge_v" name="v" class="form-select" required>
+            {% for name in nodes.keys() %}
+              <option value="{{ name }}">{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="edge_dist">Distance (km) *</label>
+            <input type="number" id="edge_dist" name="distance" class="form-control" placeholder="e.g. 8.5" step="0.1" min="0.1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="edge_route">Route Name</label>
+            <input type="text" id="edge_route" name="route_name" class="form-control" placeholder="e.g. Coastal Ring Road">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; cursor: pointer;">
+            <input type="checkbox" name="bidirectional" value="1" checked>
+            <span>Bidirectional Route (Undirected Edge)</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-secondary" style="width: 100%;">
+          <span>Connect Venues in Adjacency List</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Column: Adjacency List Cards -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">🗺️</span> Adjacency List Representation
+        </h3>
+        <span class="badge badge-gold">{{ nodes|length }} Vertices</span>
+      </div>
+
+      <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1.25rem;">
+        Each vertex card shows its incident routes and travel distances stored directly in memory.
+      </p>
+
+      <div class="graph-node-grid">
+        {% for node_name, data in adj_list.items() %}
+          <div class="graph-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.35rem;">
+              <div class="graph-card-title">{{ node_name }}</div>
+              <span class="badge badge-category" style="font-size: 0.7rem;">{{ data.metadata.category }}</span>
+            </div>
+            <p class="text-muted" style="font-size: 0.8rem; margin-bottom: 0.75rem;">
+              {{ data.metadata.description }}
+            </p>
+
+            <strong style="font-size: 0.78rem; text-transform: uppercase; color: var(--gold-dark); display: block; margin-bottom: 0.35rem;">
+              Connected Routes (Degree: {{ data.degree }}):
+            </strong>
+
+            {% if data.edges and data.edges|length > 0 %}
+              <div>
+                {% for e in data.edges %}
+                  <div class="graph-edge-tag">
+                    <span>➔ <strong>{{ e.to }}</strong></span>
+                    <span style="color: var(--gold-dark); font-weight: 600;">{{ e.distance }} km</span>
+                    <span class="text-muted" style="font-size: 0.75rem;">({{ e.route }})</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <span class="text-muted" style="font-size: 0.8rem; font-style: italic;">No outgoing travel routes.</span>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/anim.js') }}"></script>
+<script>
+EAAnim.graph({
+  graph: {{ graph_json|tojson }},
+  events: {{ events|tojson }},
+  kind: {{ selected_type|tojson }},
+  anim: {{ anim|tojson }}
+});
+</script>
+{% endblock %}

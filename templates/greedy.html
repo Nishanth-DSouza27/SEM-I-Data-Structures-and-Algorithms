@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Selection - Booking Conflicts - EventAura{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Activity Selection Lab</h1>
+    <p class="page-tagline">
+      Phase 3 &bull; Activity Selection &mdash; Resolve booking conflicts by selecting compatible events
+      in order of earliest finish date.
+    </p>
+  </div>
+  <div class="header-actions">
+    <form action="{{ url_for('load_sample_data') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-secondary"><span>🔄 Reload Sample Data</span></button>
+    </form>
+  </div>
+</div>
+
+<div class="grid-3" style="margin-bottom: 2rem;">
+  <div class="stat-card" style="border-left-color: var(--gold-primary);">
+    <div class="stat-icon">📅</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ activity_result.total_scheduled }} / {{ activity_result.total_requested }}</span>
+      <span class="stat-label">Events Scheduled</span>
+      <span class="stat-badge">{{ activity_result.rejected|length }} Conflicting Rejected</span>
+    </div>
+  </div>
+  <div class="stat-card" style="border-left-color: #2E7D32;">
+    <div class="stat-icon">✅</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ activity_result.total_scheduled }}</span>
+      <span class="stat-label">Compatible Bookings</span>
+      <span class="stat-badge">Maximum compatible schedule</span>
+    </div>
+  </div>
+  <div class="stat-card" style="border-left-color: var(--blush-dark);">
+    <div class="stat-icon">⚠️</div>
+    <div class="stat-content">
+      <span class="stat-value">{{ activity_result.rejected|length }}</span>
+      <span class="stat-label">Conflicting Requests</span>
+      <span class="stat-badge">Overlapping date ranges</span>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="activity-panel" style="margin-bottom: 2.5rem; scroll-margin-top: 90px; border-top: 4px solid var(--gold-primary);">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">
+        <span class="card-title-icon">📅</span> 1. Activity Selection: Resolving Booking Conflicts
+      </h2>
+      <p class="text-muted" style="margin: 0.35rem 0 0; font-size: 0.9rem;">
+        <strong>Greedy Choice Rule:</strong> Sort booking requests by <em>earliest finish date</em>
+        (<code>end_date</code>) and select each booking that starts when the previous one finishes.
+      </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem; align-items: center;">
+      <span class="badge badge-gold">Time: {{ activity_result.time_complexity }}</span>
+      <span class="badge badge-gold">Space: {{ activity_result.space_complexity }}</span>
+    </div>
+  </div>
+
+  <div class="grid-1-2" style="margin-bottom: 1.5rem;">
+    <div class="card" style="background: var(--bg-alt); border: 1px solid var(--border-color);">
+      <h4 style="margin-bottom: 0.75rem;">➕ Test a Booking Request</h4>
+      <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
+        Add a competing booking request to test conflict resolution:
+      </p>
+      <form action="{{ url_for('greedy_activity') }}#activity-panel" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="client_name">Client / Couple Name</label>
+          <input type="text" id="client_name" name="client_name" class="form-control" placeholder="e.g. Juliet &amp; Romeo" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="event_type">Event Type</label>
+          <select id="event_type" name="event_type" class="form-select">
+            <option value="Grand Royal Gala Ceremony" selected>Grand Royal Gala Ceremony</option>
+            <option value="Sangeet &amp; Haldi Music Fest">Sangeet &amp; Haldi Music Fest</option>
+            <option value="Traditional Sunset Vows">Traditional Sunset Vows</option>
+            <option value="Intimate Banquet &amp; Cocktails">Intimate Banquet &amp; Cocktails</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="event_date">Start Date</label>
+            <input type="date" id="event_date" name="event_date" class="form-control" value="2026-10-20" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="duration_days">Duration (Days)</label>
+            <input type="number" id="duration_days" name="duration_days" class="form-control" value="2" min="1" max="14" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 0.5rem;">
+          <span>Submit &amp; Run Activity Selection &rarr;</span>
+        </button>
+      </form>
+      <form action="{{ url_for('greedy_activity') }}#activity-panel" method="POST">
+        <button type="submit" class="btn btn-outline" style="width: 100%;">
+          <span>⚡ Re-run on Current Queue</span>
+        </button>
+      </form>
+    </div>
+
+    <div>
+      <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div class="stat-card" style="flex: 1; min-width: 160px; padding: 1rem;">
+          <span class="stat-value text-gold">{{ activity_result.total_scheduled }}</span>
+          <span class="stat-label">Scheduled Bookings</span>
+        </div>
+        <div class="stat-card" style="flex: 1; min-width: 160px; padding: 1rem; border-left-color: var(--blush-dark);">
+          <span class="stat-value text-blush">{{ activity_result.rejected|length }}</span>
+          <span class="stat-label">Rejected Conflicts</span>
+        </div>
+        <div class="stat-card" style="flex: 1; min-width: 160px; padding: 1rem; border-left-color: #2E7D32;">
+          <span class="stat-value" style="color: #2E7D32;">{{ activity_result.total_requested }}</span>
+          <span class="stat-label">Total Evaluated</span>
+        </div>
+      </div>
+      <div class="cs-note" style="margin-bottom: 0;">
+        <div class="cs-note-header"><span>💡 Algorithmic Guarantee</span></div>
+        <p style="font-size: 0.88rem; margin: 0.25rem 0 0; color: var(--text-secondary);">
+          {{ activity_result.explanation }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <h4 style="margin: 1.5rem 0 0.5rem; color: #2E7D32;">
+    ✅ Accepted Bookings Schedule (Maximum Compatible Set)
+  </h4>
+  {% if activity_result.selected %}
+    <div class="table-responsive" style="margin-bottom: 1.5rem;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Order</th><th>Request ID</th><th>Client</th><th>Event Type</th>
+            <th>Start Date</th><th>Duration</th><th>Finish Date</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in activity_result.selected %}
+          <tr>
+            <td><strong>#{{ loop.index }}</strong></td>
+            <td><code>{{ b.request_id }}</code></td>
+            <td><strong>{{ b.client_name }}</strong></td>
+            <td>{{ b.event_type }}</td>
+            <td><span class="badge badge-gold">{{ b.start_date }}</span></td>
+            <td>{{ b.duration_days }} day{{ 's' if b.duration_days != 1 else '' }}</td>
+            <td><span class="badge badge-confirmed">{{ b.end_date }}</span></td>
+            <td><span class="badge badge-confirmed">Scheduled</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted">No bookings selected.</p>
+  {% endif %}
+
+  {% if activity_result.rejected %}
+    <h4 style="margin: 1.5rem 0 0.5rem; color: var(--blush-dark);">
+      ❌ Rejected Requests (Schedule Collisions &amp; Overlaps)
+    </h4>
+    <div class="table-responsive" style="margin-bottom: 1.5rem;">
+      <table class="custom-table">
+        <thead>
+          <tr>
+            <th>Request ID</th><th>Client</th><th>Requested Window</th>
+            <th>Duration</th><th>Conflict Justification</th><th>Outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in activity_result.rejected %}
+          <tr style="background: rgba(229, 163, 150, 0.06);">
+            <td><code>{{ r.request_id }}</code></td>
+            <td>{{ r.client_name }}</td>
+            <td>{{ r.start_date }} &rarr; {{ r.end_date }}</td>
+            <td>{{ r.duration_days }} day{{ 's' if r.duration_days != 1 else '' }}</td>
+            <td style="color: var(--blush-dark); font-size: 0.88rem;">⚠️ {{ r.conflict_reason }}</td>
+            <td><span class="badge badge-declined">Rejected</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  <details style="margin-top: 1rem;">
+    <summary style="cursor: pointer; font-weight: 600; color: var(--gold-dark); padding: 0.5rem 0;">
+      🔍 View Detailed Step-by-Step Activity Selection Log ({{ activity_result.step_logs|length }} steps)
+    </summary>
+    <div class="table-responsive" style="margin-top: 0.75rem;">
+      <table class="custom-table">
+        <thead>
+          <tr><th>Step</th><th>Action</th><th>Request / Item</th><th>Interval</th><th>Status</th><th>Decision Rationale</th></tr>
+        </thead>
+        <tbody>
+          {% for log in activity_result.step_logs %}
+          <tr>
+            <td>{{ log.step }}</td>
+            <td><code>{{ log.action }}</code></td>
+            <td>{{ log.candidate or log.request_id or log.client }}</td>
+            <td>{{ log.interval or '-' }}</td>
+            <td>
+              {% if log.status == 'SELECTED' %}
+                <span class="badge badge-confirmed">ACCEPTED</span>
+              {% elif log.status == 'REJECTED' %}
+                <span class="badge badge-declined">REJECTED</span>
+              {% else %}
+                <span class="badge badge-gold">INFO</span>
+              {% endif %}
+            </td>
+            <td style="font-size: 0.85rem;">{{ log.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+{% endblock %}

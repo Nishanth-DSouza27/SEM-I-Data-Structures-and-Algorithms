@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Undo History & LIFO Stack{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Action History & Undo Stack</h1>
+    <p class="page-tagline">
+      A <strong>Last-In, First-Out (LIFO)</strong> stack implemented from scratch using a Python list container (CLO1). Every add, delete, and queue mutation is pushed here and can be cleanly rolled back.
+    </p>
+  </div>
+  <div class="header-actions">
+    <form action="{{ url_for('undo_action') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-primary" {% if undo_count == 0 %}disabled style="opacity: 0.5; cursor: not-allowed;"{% endif %}>
+        <span>↩️ Undo Last Action (Pop Top - O(1))</span>
+      </button>
+    </form>
+    <form action="{{ url_for('clear_undo_stack') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-secondary btn-sm" {% if undo_count == 0 %}disabled style="opacity: 0.5;"{% endif %}>
+        <span>Clear Stack</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: LIFO Stack for State Rollback</span>
+  </div>
+  <p>
+    In software engineering, <strong>Undo / Redo</strong> engines rely fundamentally on a <strong>Stack</strong>. 
+    Because operations must be reverted in reverse chronological order (the latest action must be undone first), 
+    the LIFO structure is mathematically optimal.
+  </p>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+    <span class="complexity-pill">Push (Action Recorded): O(1)</span>
+    <span class="complexity-pill">Pop (Action Reversed): O(1)</span>
+    <span class="complexity-pill">Peek (Inspect Top): O(1)</span>
+  </div>
+</div>
+
+<div class="grid-1-2">
+  <!-- Left: Visual Stack Column -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">📚</span> Stack Frame Visualizer
+        </h3>
+        <span class="badge badge-gold">{{ undo_count }} Stack Frames</span>
+      </div>
+
+      <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
+        Inspecting stack from <strong>TOP</strong> (most recent, first to pop) to <strong>BOTTOM</strong> (oldest).
+      </p>
+
+      {% if stack_items and stack_items|length > 0 %}
+        <div class="stack-visualizer">
+          {% for item in stack_items %}
+            <div class="stack-frame {% if item.is_top %}is-top{% endif %}">
+              <div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                  <strong style="color: var(--gold-dark);">Level {{ item.stack_level }}</strong>
+                  <span class="badge badge-category" style="font-size: 0.7rem;">{{ item.action_type }}</span>
+                  {% if item.is_top %}
+                    <span class="top-badge">TOP OF STACK</span>
+                  {% endif %}
+                </div>
+                <div style="font-size: 0.88rem; color: var(--text-primary);">
+                  {{ item.description }}
+                </div>
+                <div class="text-muted" style="font-size: 0.75rem; margin-top: 0.2rem;">
+                  Timestamp: {{ item.timestamp }}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="text-center" style="padding: 3rem 1rem;">
+          <p class="text-muted">The Stack is currently empty (<code>size == 0</code>).</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">
+            Perform actions on the <a href="{{ url_for('guests_view') }}">Guests</a> or <a href="{{ url_for('queue_view') }}">Bookings</a> page to push actions here.
+          </p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Right: Detailed Action Table -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">📜</span> Stack Log & Reversal Payloads
+        </h3>
+      </div>
+
+      {% if stack_items and stack_items|length > 0 %}
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Stack Level</th>
+                <th>Operation</th>
+                <th>Target Entity</th>
+                <th>Description</th>
+                <th>Payload Snapshot</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in stack_items %}
+                <tr {% if item.is_top %}class="table-highlight"{% endif %}>
+                  <td>
+                    {% if item.is_top %}
+                      <span class="badge badge-gold">Top ({{ item.stack_level }})</span>
+                    {% else %}
+                      Level {{ item.stack_level }}
+                    {% endif %}
+                  </td>
+                  <td><code>{{ item.action_type }}</code></td>
+                  <td>{{ item.entity|capitalize }}</td>
+                  <td>{{ item.description }}</td>
+                  <td>
+                    <code style="font-size: 0.75rem; background: var(--bg-alt); padding: 0.2rem 0.4rem; border-radius: 4px;">
+                      {{ item.payload }}
+                    </code>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center" style="padding: 2.5rem 1rem;">
+          <p class="text-muted">No state history recorded.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

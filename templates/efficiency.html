@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Efficiency Lab: Iterative vs Recursive{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Algorithm Efficiency & Recursion Lab</h1>
+    <p class="page-tagline">
+      Empirical performance benchmarking (CLO1). Solves total budget expense summation using both <strong>Iterative Loop</strong> and <strong>Recursive Decomposition</strong>, demonstrating side-by-side execution timing, call stack overhead, and space complexities.
+    </p>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: Iteration vs. Recursion & Call Stack Space</span>
+  </div>
+  <p>
+    Both algorithms achieve identical algebraic results with <strong>linear time complexity O(n)</strong>. 
+    However, their <strong>auxiliary space complexities</strong> differ drastically:
+  </p>
+  <ul style="margin: 0.5rem 0 0.5rem 1.25rem;">
+    <li><strong>Iterative:</strong> Requires <code>O(1)</code> space. Modifies a single scalar variable in CPU registers, avoiding memory allocations.</li>
+    <li><strong>Recursive:</strong> Requires <code>O(n)</code> space. Each recursive invocation suspends state and allocates a new activation frame on the system call stack until the base case is reached.</li>
+  </ul>
+</div>
+
+<!-- Benchmark Configuration Form -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span class="card-title-icon">⚙️</span> Benchmark Configuration
+    </h3>
+  </div>
+
+  <form action="{{ url_for('run_efficiency_benchmark') }}" method="POST">
+    <div class="form-group">
+      <label class="form-label" for="expense_list">Wedding Expense Items (Comma-Separated Rupees ₹) *</label>
+      <input type="text" id="expense_list" name="expense_list" class="form-control" 
+             value="{{ raw_input if raw_input else '5000, 1200, 2500, 1800, 800, 400, 600, 1500, 950, 3200, 1100, 750, 2200, 1650, 450' }}" required>
+      <div class="form-hint">Enter expense amounts separated by commas. Currently testing <strong>{{ report.items_count }} items</strong>.</div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="reps">Benchmark Repetitions (Averaging Iterations)</label>
+        <select id="reps" name="reps" class="form-select">
+          <option value="500">500 Repetitions (Quick)</option>
+          <option value="1000" selected>1,000 Repetitions (Standard Precision)</option>
+          <option value="5000">5,000 Repetitions (High Precision)</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="display: flex; align-items: flex-end;">
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>🚀 Run High-Precision Benchmark</span>
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Side-by-Side Comparison Cards -->
+<div class="grid-2">
+  <!-- Iterative Card -->
+  <div class="card" style="border-top: 4px solid var(--gold-primary);">
+    <div class="card-header">
+      <h3 class="card-title">
+        <span class="card-title-icon">🔄</span> Iterative Loop Approach
+      </h3>
+      <span class="badge badge-gold">O(1) Space</span>
+    </div>
+
+    <div class="stat-card" style="margin-bottom: 1.25rem;">
+      <div class="stat-icon">💰</div>
+      <div class="stat-content">
+        <span class="stat-value">₹{{ "{:,.2f}".format(report.iterative.result) }}</span>
+        <span class="stat-label">Calculated Budget Total</span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="custom-table">
+        <tbody>
+          <tr>
+            <td><strong>Time Complexity</strong></td>
+            <td><span class="complexity-pill">O(n)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Auxiliary Space</strong></td>
+            <td><span class="complexity-pill">O(1) Constant</span></td>
+          </tr>
+          <tr>
+            <td><strong>Avg Time (Microseconds)</strong></td>
+            <td><strong>{{ report.iterative.avg_time_us }} µs</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Avg Time (Nanoseconds)</strong></td>
+            <td><strong>{{ report.iterative.avg_time_ns }} ns</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Call Stack Frames</strong></td>
+            <td><code>1 frame</code> (Active local scope)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="margin-top: 1rem; font-size: 0.88rem; color: var(--text-secondary);">
+      {{ report.iterative.summary }}
+    </p>
+
+    <div style="background: var(--bg-alt); padding: 0.75rem; border-radius: var(--border-radius-sm); margin-top: 0.75rem;">
+      <pre style="font-family: monospace; font-size: 0.82rem; margin: 0;">
+def iterative_budget_sum(expenses):
+    total = 0.0
+    for cost in expenses:
+        total += cost
+    return total</pre>
+    </div>
+  </div>
+
+  <!-- Recursive Card -->
+  <div class="card" style="border-top: 4px solid var(--blush-dark);">
+    <div class="card-header">
+      <h3 class="card-title">
+        <span class="card-title-icon">🧬</span> Recursive Decomposition Approach
+      </h3>
+      <span class="badge badge-category">O(n) Call Stack</span>
+    </div>
+
+    <div class="stat-card" style="margin-bottom: 1.25rem; border-left-color: var(--blush-dark);">
+      <div class="stat-icon" style="color: var(--blush-dark); background: var(--blush-subtle);">💰</div>
+      <div class="stat-content">
+        <span class="stat-value">₹{{ "{:,.2f}".format(report.recursive.result) }}</span>
+        <span class="stat-label">Calculated Budget Total</span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="custom-table">
+        <tbody>
+          <tr>
+            <td><strong>Time Complexity</strong></td>
+            <td><span class="complexity-pill">O(n)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Auxiliary Space</strong></td>
+            <td><span class="complexity-pill" style="background: var(--blush-subtle); color: var(--blush-dark); border-color: var(--blush-primary);">O(n) Stack Frames</span></td>
+          </tr>
+          <tr>
+            <td><strong>Avg Time (Microseconds)</strong></td>
+            <td><strong>{{ report.recursive.avg_time_us }} µs</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Avg Time (Nanoseconds)</strong></td>
+            <td><strong>{{ report.recursive.avg_time_ns }} ns</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Call Stack Frames</strong></td>
+            <td><code>{{ report.recursive.stack_frames }} frames</code> (grows linearly with n)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p style="margin-top: 1rem; font-size: 0.88rem; color: var(--text-secondary);">
+      {{ report.recursive.summary }}
+    </p>
+
+    <div style="background: var(--bg-alt); padding: 0.75rem; border-radius: var(--border-radius-sm); margin-top: 0.75rem;">
+      <pre style="font-family: monospace; font-size: 0.82rem; margin: 0;">
+def recursive_budget_sum(expenses, index=0):
+    if index >= len(expenses): # Base Case
+        return 0.0
+    return expenses[index] + recursive_budget_sum(expenses, index + 1)</pre>
+    </div>
+  </div>
+</div>
+
+<!-- Call Stack Trace Visualization -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span class="card-title-icon">📚</span> Call Stack Lifecycle Visualization (Recursion Unwinding)
+    </h3>
+  </div>
+
+  <p class="text-muted" style="font-size: 0.88rem;">
+    Visualizing how the Python interpreter nests activation records during the recursive call chain:
+  </p>
+
+  <div class="stack-visualizer" style="max-height: 280px; overflow-y: auto;">
+    <div class="stack-frame" style="background: #EAF5ED; border-color: #B8E4C7;">
+      <div>
+        <strong>Base Case Triggered:</strong> <code>index == {{ report.items_count }}</code>
+        <div class="text-muted" style="font-size: 0.75rem;">Returns 0.0 and initiates stack unwinding.</div>
+      </div>
+      <span class="badge badge-confirmed">Base Case</span>
+    </div>
+
+    <div class="stack-frame">
+      <div>
+        <strong>Stack Frame Level {{ report.items_count }}:</strong> <code>expenses[{{ report.items_count - 1 }}] + return_value</code>
+      </div>
+      <span class="text-muted" style="font-size: 0.75rem;">Unwinding</span>
+    </div>
+
+    <div class="stack-frame">
+      <div>
+        <strong>... (Intermediate Frames 2 through {{ report.items_count - 1 }}) ...</strong>
+      </div>
+      <span class="text-muted" style="font-size: 0.75rem;">Suspended States</span>
+    </div>
+
+    <div class="stack-frame is-top">
+      <div>
+        <strong>Root Frame (Level 1):</strong> <code>recursive_budget_sum(expenses, 0)</code>
+        <div class="text-muted" style="font-size: 0.75rem;">Initial call from caller. Receives final sum: ₹{{ "{:,.2f}".format(report.recursive.result) }}.</div>
+      </div>
+      <span class="top-badge">Root Caller</span>
+    </div>
+  </div>
+
+  <div class="cs-note" style="margin-top: 1.25rem; margin-bottom: 0;">
+    <div class="cs-note-header">
+      <span>🎓 Senior Instructor Conclusion</span>
+    </div>
+    <p>{{ report.comparison }}</p>
+  </div>
+</div>
+{% endblock %}

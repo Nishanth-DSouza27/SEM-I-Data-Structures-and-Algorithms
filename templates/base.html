@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EventAura - Event and Wedding Management{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="site-header">
+    <div class="nav-container">
+      <a href="{{ url_for('index') }}" class="brand-logo">
+        <div class="brand-icon">✨</div>
+        <div class="brand-text-wrap">
+          <span class="brand-title">EventAura</span>
+          <span class="brand-subtitle">Event and Wedding Management</span>
+        </div>
+      </a>
+
+      <nav>
+        <ul class="nav-links">
+          <li class="nav-item {% if request.endpoint == 'index' %}active{% endif %}">
+            <a href="{{ url_for('index') }}">Dashboard</a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'guests_view' %}active{% endif %}">
+            <a href="{{ url_for('guests_view') }}">
+              Guests <span class="nav-badge">Linked List</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'queue_view' %}active{% endif %}">
+            <a href="{{ url_for('queue_view') }}">
+              Bookings <span class="nav-badge">FIFO Queue</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'undo_view' %}active{% endif %}">
+            <a href="{{ url_for('undo_view') }}">
+              Undo <span class="nav-badge">LIFO Stack</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'budget_view' %}active{% endif %}">
+            <a href="{{ url_for('budget_view') }}">
+              Budget <span class="nav-badge">Stack Eval</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'hierarchy_view' %}active{% endif %}">
+            <a href="{{ url_for('hierarchy_view') }}">
+              Hierarchy <span class="nav-badge">Binary Tree</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'search_tree_view' %}active{% endif %}">
+            <a href="{{ url_for('search_tree_view') }}">
+              Storage <span class="nav-badge">BST</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'venue_graph_view' %}active{% endif %}">
+            <a href="{{ url_for('venue_graph_view') }}">
+              Logistics <span class="nav-badge">Graph</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'efficiency_view' %}active{% endif %}">
+            <a href="{{ url_for('efficiency_view') }}">
+              Efficiency <span class="nav-badge">O(n)</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint and request.endpoint.startswith('data_lab') %}active{% endif %}">
+            <a href="{{ url_for('data_lab_view') }}">
+              Data Lab <span class="nav-badge">Sort/Search/Heap</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint and request.endpoint.startswith('greedy') %}active{% endif %}">
+            <a href="{{ url_for('greedy_view') }}">
+              Greedy Lab <span class="nav-badge">Greedy Algo</span>
+            </a>
+          </li>
+          <li class="nav-item {% if request.endpoint == 'concept_map_view' %}active{% endif %}">
+            <a href="{{ url_for('concept_map_view') }}">Course Map</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  <main class="main-wrapper">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div>
+        <div class="footer-brand">EventAura - Event and Wedding Management</div>
+        <p class="text-muted" style="margin-top: 0.35rem; font-size: 0.8rem;">
+          Built from scratch with pure Python data structures. No external containers or databases.
+        </p>
+      </div>
+      <ul class="footer-nav">
+        <li><a href="{{ url_for('concept_map_view') }}">Course CLO Mapping</a></li>
+        <li><a href="{{ url_for('guests_view') }}">CLO1: Linear Structures</a></li>
+        <li><a href="{{ url_for('hierarchy_view') }}">CLO2: Hierarchical & Graph</a></li>
+        <li><a href="{{ url_for('data_lab_view') }}">CLO3: Searching, Sorting &amp; Heap</a></li>
+        <li><a href="{{ url_for('greedy_view') }}">Phase 3: Greedy Lab</a></li>
+      </ul>
+    </div>
+  </footer>
+
+
+  <!-- Keep the page where it was after any form action (insert, delete, update, search...). -->
+  <script>
+  (function () {
+    var KEY = 'ea_scroll_y';
+    try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+    document.addEventListener('submit', function (ev) {
+      var f = ev.target;
+      if (f && f.hasAttribute && f.hasAttribute('data-jump')) { try { sessionStorage.removeItem(KEY); } catch (e) {} return; }
+      try { sessionStorage.setItem(KEY, JSON.stringify({ y: window.pageYOffset, t: Date.now() })); } catch (e) {}
+    }, true);
+    function restore() {
+      try {
+        var s = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        if (!s || Date.now() - s.t > 20000 || location.hash) return;
+        window.scrollTo(0, s.y);
+      } catch (e) {}
+    }
+    document.addEventListener('DOMContentLoaded', restore);
+    window.addEventListener('load', function () {
+      restore(); setTimeout(restore, 120);
+      setTimeout(function () { try { sessionStorage.removeItem(KEY); } catch (e) {} }, 1500);
+    });
+  })();
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

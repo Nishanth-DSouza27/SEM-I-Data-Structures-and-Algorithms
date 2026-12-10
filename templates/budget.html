@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Budget Calculator & Stack Evaluation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Budget Expression Calculator</h1>
+    <p class="page-tagline">
+      A <strong>Stack-Based Expression Engine</strong> (CLO1). Converts human-friendly infix arithmetic expressions into Postfix (Reverse Polish Notation) using Dijkstra's Shunting-Yard algorithm, then evaluates the postfix expression with an operand stack.
+    </p>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: Infix to Postfix & Stack Evaluation</span>
+  </div>
+  <p>
+    While humans naturally write <strong>infix expressions</strong> like <code>(venue + catering * 2) - discount</code>, computers require explicit operator precedence. 
+    Using an <strong>Operator Stack</strong>, we convert the expression to <strong>Postfix (Reverse Polish)</strong>: <code>venue catering 2 * + discount -</code>. 
+    Postfix eliminates all parentheses and enables single-pass <strong>O(n) evaluation</strong> using an <strong>Operand Stack</strong>.
+  </p>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+    <span class="complexity-pill">Conversion Time: O(n)</span>
+    <span class="complexity-pill">Evaluation Time: O(n)</span>
+    <span class="complexity-pill">Auxiliary Space: O(n)</span>
+  </div>
+</div>
+
+<div class="grid-1-2">
+  <!-- Left Column: Input Form & Variables -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">🧮</span> Expression & Variable Rates
+        </h3>
+      </div>
+
+      <form action="{{ url_for('budget_view') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="expression">Infix Budget Expression *</label>
+          <input type="text" id="expression" name="expression" class="form-control" 
+                 value="{{ expression if expression else '(venue + catering * 2) - discount' }}" 
+                 placeholder="e.g. (venue + catering * 2) - discount" required>
+          <div class="form-hint">Supports variable names, numbers, <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>^</code>, and parentheses.</div>
+        </div>
+
+        <!-- Quick Expression Presets -->
+        <div class="form-group">
+          <label class="form-label">Quick Expression Presets:</label>
+          <div class="btn-group">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setExpr('(venue + catering * 2) - discount')">Standard Package</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setExpr('(venue + decor + catering) - discount + tax')">Full Ceremony</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setExpr('venue + (photography + music) * 2 - discount')">Deluxe Gala</button>
+          </div>
+        </div>
+
+        <h4 style="margin: 1.25rem 0 0.75rem; font-size: 1rem;">Wedding Item Rates (₹):</h4>
+        
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="var_venue">Venue (₹)</label>
+            <input type="number" id="var_venue" name="venue" class="form-control" value="{{ variables.venue if variables else '5000' }}" step="any">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="var_catering">Catering (₹)</label>
+            <input type="number" id="var_catering" name="catering" class="form-control" value="{{ variables.catering if variables else '1200' }}" step="any">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="var_decor">Decor (₹)</label>
+            <input type="number" id="var_decor" name="decor" class="form-control" value="{{ variables.decor if variables else '2500' }}" step="any">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="var_photography">Photography (₹)</label>
+            <input type="number" id="var_photography" name="photography" class="form-control" value="{{ variables.photography if variables else '1800' }}" step="any">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="var_music">Music (₹)</label>
+            <input type="number" id="var_music" name="music" class="form-control" value="{{ variables.music if variables else '800' }}" step="any">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="var_discount">Discount (₹)</label>
+            <input type="number" id="var_discount" name="discount" class="form-control" value="{{ variables.discount if variables else '500' }}" step="any">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="var_tax">Tax (₹)</label>
+          <input type="number" id="var_tax" name="tax" class="form-control" value="{{ variables.tax if variables else '350' }}" step="any">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>Convert & Evaluate via Stack</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Column: Results & Trace Tables -->
+  <div>
+    {% if final_result is not none %}
+      <!-- Result Banner -->
+      <div class="card" style="border-top: 4px solid var(--gold-primary); background: linear-gradient(135deg, #FFFDF9 0%, #FAF4EB 100%);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <span class="text-muted" style="text-transform: uppercase; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em;">Evaluated Budget Total</span>
+            <h2 style="color: var(--gold-dark); margin-top: 0.2rem; font-size: 2.5rem;">
+              ₹{{ "{:,.2f}".format(final_result) }}
+            </h2>
+            <div style="font-size: 0.9rem; margin-top: 0.35rem;">
+              <strong>Postfix Form:</strong> <code style="background: #FFFFFF; padding: 0.25rem 0.5rem; border-radius: 4px; border: 1px solid var(--border-color);">{{ postfix_str }}</code>
+            </div>
+          </div>
+          <div>
+            <span class="badge badge-gold" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;">Stack Process Complete</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1: Infix to Postfix Conversion Steps -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <span class="card-title-icon">1️⃣</span> Infix to Postfix Conversion Steps (Operator Stack)
+          </h3>
+          <span class="badge badge-category">{{ conversion_steps|length }} Steps</span>
+        </div>
+
+        <div class="table-responsive" style="max-height: 340px; overflow-y: auto;">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Token</th>
+                <th>Token Type</th>
+                <th>Action Taken</th>
+                <th>Operator Stack</th>
+                <th>Postfix Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in conversion_steps %}
+                <tr>
+                  <td><strong>#{{ s.step }}</strong></td>
+                  <td><code>{{ s.token }}</code></td>
+                  <td><span class="badge badge-gold">{{ s.token_type }}</span></td>
+                  <td>{{ s.action }}</td>
+                  <td><code>{{ s.stack }}</code></td>
+                  <td><code style="color: var(--gold-dark);">{{ s.output }}</code></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Step 2: Postfix Evaluation Steps -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <span class="card-title-icon">2️⃣</span> Postfix Evaluation Trace (Operand Stack)
+          </h3>
+          <span class="badge badge-confirmed">{{ eval_steps|length }} Steps</span>
+        </div>
+
+        <div class="table-responsive" style="max-height: 340px; overflow-y: auto;">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Token</th>
+                <th>Evaluation Action</th>
+                <th>Operand Stack State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in eval_steps %}
+                <tr>
+                  <td><strong>#{{ s.step }}</strong></td>
+                  <td><code>{{ s.token }}</code></td>
+                  <td>{{ s.action }}</td>
+                  <td><code style="color: #2E7D32;">{{ s.stack }}</code></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="card text-center" style="padding: 3rem 1.5rem;">
+        <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🧮</div>
+        <h3>No Calculation Executed Yet</h3>
+        <p class="text-muted">Enter a budget formula on the left and click "Convert & Evaluate via Stack" to inspect the step-by-step token parser.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  function setExpr(val) {
+    document.getElementById('expression').value = val;
+  }
+</script>
+{% endblock %}

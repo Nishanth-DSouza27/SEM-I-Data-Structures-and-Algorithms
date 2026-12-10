@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}Guest List & Linear Structures{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title-wrap">
+    <h1>Guest & Vendor Management</h1>
+    <p class="page-tagline">
+      Powered dynamically by a custom <strong>Singly Linked List</strong> (CLO1) with full support for Head, Tail, and Positional node insertion, pointer-based deletion, traversal, and algorithmic searching and sorting (CLO3).
+    </p>
+  </div>
+  <div class="header-actions">
+    <form action="{{ url_for('load_sample_data') }}" method="POST" style="display: inline;">
+      <button type="submit" class="btn btn-secondary">
+        <span>🔄 Reload Sample Guests</span>
+      </button>
+    </form>
+    <a href="{{ url_for('undo_view') }}" class="btn btn-blush">
+      <span>↩️ View Undo History</span>
+    </a>
+  </div>
+</div>
+
+<!-- CS Educational Note -->
+<div class="cs-note">
+  <div class="cs-note-header">
+    <span>💡 Computer Science Concept: Singly Linked List</span>
+  </div>
+  <p>
+    Unlike static arrays with fixed sizes, a <strong>Linked List</strong> allocates dynamic memory for each <code>GuestNode</code> as guests are added. 
+    Each node holds the guest's record and a single reference pointer <code>next</code>.
+  </p>
+  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+    <span class="complexity-pill">Insert at Beginning: O(1)</span>
+    <span class="complexity-pill">Insert at End: O(n)</span>
+    <span class="complexity-pill">Insert at Position: O(n)</span>
+    <span class="complexity-pill">Delete by Name: O(n)</span>
+    <span class="complexity-pill">Search by Name: O(n)</span>
+  </div>
+</div>
+
+<!-- Grid: Forms on left, search & sort on right -->
+<div class="grid-1-2">
+  <!-- Left Column: Add / Delete / Update Controls -->
+  <div>
+    <!-- Add Guest Form -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">➕</span> Add Guest / Vendor
+        </h3>
+      </div>
+      <form action="{{ url_for('add_guest') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="guest_name">Full Name *</label>
+          <input type="text" id="guest_name" name="name" class="form-control" placeholder="e.g. Lady Genevieve Vance" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="guest_phone">Phone / Contact *</label>
+          <input type="text" id="guest_phone" name="phone" class="form-control" placeholder="e.g. +1 (555) 349-2910" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="guest_category">Category</label>
+            <select id="guest_category" name="category" class="form-select">
+              <option value="VIP">VIP</option>
+              <option value="Bride Family">Bride Family</option>
+              <option value="Groom Family">Groom Family</option>
+              <option value="Close Friend" selected>Close Friend</option>
+              <option value="Vendor">Vendor</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="guest_rsvp">RSVP Status</label>
+            <select id="guest_rsvp" name="rsvp_status" class="form-select">
+              <option value="Confirmed" selected>Confirmed</option>
+              <option value="Pending">Pending</option>
+              <option value="Declined">Declined</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="insert_mode">Linked List Insertion Mode</label>
+          <select id="insert_mode" name="insert_mode" class="form-select">
+            <option value="end" selected>Insert at Tail (End) - O(n)</option>
+            <option value="beginning">Insert at Head (Beginning) - O(1)</option>
+            <option value="position">Insert at Specific Position - O(n)</option>
+          </select>
+          <div class="form-hint">Demonstrates pointer manipulation and constant vs linear insertion.</div>
+        </div>
+
+        <div class="form-group" id="position_input_group">
+          <label class="form-label" for="insert_position">Target 1-Based Position Index</label>
+          <input type="number" id="insert_position" name="position" class="form-control" value="1" min="1" max="{{ guest_count + 1 }}">
+          <div class="form-hint">Valid range: 1 to {{ guest_count + 1 }}</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">
+          <span>Add Node to Linked List</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Delete Guest Form -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">🗑️</span> Delete Guest (Pointer Bypass)
+        </h3>
+      </div>
+      <form action="{{ url_for('delete_guest') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="del_guest_name">Guest Name to Remove</label>
+          <input type="text" id="del_guest_name" name="name" class="form-control" placeholder="Enter exact or partial name" required>
+          <div class="form-hint">Locates node in O(n), rewires previous.next = current.next, and pushes deletion to Undo Stack.</div>
+        </div>
+        <button type="submit" class="btn btn-danger" style="width: 100%;">
+          <span>Remove Node from Linked List</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Update Guest Form -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">✏️</span> Update Guest Details
+        </h3>
+      </div>
+      <form action="{{ url_for('update_guest') }}" method="POST">
+        <div class="form-group">
+          <label class="form-label" for="up_guest_name">Guest Name</label>
+          <input type="text" id="up_guest_name" name="name" class="form-control" placeholder="Existing guest name" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="up_phone">New Phone</label>
+            <input type="text" id="up_phone" name="phone" class="form-control" placeholder="Leave empty if unchanged">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="up_rsvp">New RSVP</label>
+            <select id="up_rsvp" name="rsvp_status" class="form-select">
+              <option value="">-- No Change --</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Pending">Pending</option>
+              <option value="Declined">Declined</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary" style="width: 100%;">
+          <span>Update Guest Node</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Column: Active Guest Table & Search/Sort Playground -->
+  <div>
+    <!-- Guest List Table -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">📜</span> Active Seating List (Linked List Traversal)
+        </h3>
+        <span class="badge badge-gold">{{ guest_count }} Nodes in Chain</span>
+      </div>
+
+      {% if guests and guests|length > 0 %}
+        <div class="table-responsive">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Node #</th>
+                <th>Guest / Vendor</th>
+                <th>Contact</th>
+                <th>Category</th>
+                <th>RSVP Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for g in guests %}
+                <tr>
+                  <td><strong>#{{ g.position }}</strong></td>
+                  <td><strong>{{ g.name }}</strong></td>
+                  <td>{{ g.phone }}</td>
+                  <td>
+                    <span class="badge badge-category">{{ g.category }}</span>
+                  </td>
+                  <td>
+                    {% if g.rsvp_status == 'Confirmed' %}
+                      <span class="badge badge-confirmed">Confirmed</span>
+                    {% elif g.rsvp_status == 'Pending' %}
+                      <span class="badge badge-pending">Pending</span>
+                    {% else %}
+                      <span class="badge badge-declined">Declined</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <form action="{{ url_for('delete_guest') }}" method="POST" style="display:inline;">
+                      <input type="hidden" name="name" value="{{ g.name }}">
+                      <button type="submit" class="btn btn-danger btn-sm" title="Delete Node">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center" style="padding: 2.5rem 1rem;">
+          <p class="text-muted">The Linked List is currently empty (<code>head == None</code>).</p>
+          <form action="{{ url_for('load_sample_data') }}" method="POST" style="margin-top: 1rem;">
+            <button type="submit" class="btn btn-primary btn-sm">Load Default Guest Records</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Search & Sort Algorithms Section (CLO3) -->
+    <div class="card" id="search-sort-section">
+      <div class="card-header">
+        <h3 class="card-title">
+          <span class="card-title-icon">⚡</span> Searching & Sorting Laboratory (CLO3)
+        </h3>
+        <span class="badge badge-gold">Comparisons & Trace Inspector</span>
+      </div>
+
+      <p class="text-muted" style="font-size: 0.9rem;">
+        Compare <strong>Linear Search (O(n))</strong> against <strong>Binary Search (O(log n))</strong>, or run 
+        <strong>Merge Sort</strong> to inspect comparison counts and timing. For heap and numeric data open the <a href="{{ url_for('data_lab_view') }}"><strong>Data Lab</strong></a>.
+      </p>
+
+      <div class="grid-2" style="margin-top: 1rem;">
+        <!-- Search Tool -->
+        <div style="background: var(--bg-alt); padding: 1.25rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+          <h4 style="margin-bottom: 0.75rem;">🔍 Search Comparison</h4>
+          <form action="{{ url_for('search_guest_algo') }}#search-sort-section" method="POST" data-jump="1">
+            <div class="form-group">
+              <label class="form-label" for="search_query">Guest Name</label>
+              <input type="text" id="search_query" name="query" class="form-control" placeholder="e.g. Eleanor" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="search_algo">Algorithm</label>
+              <select id="search_algo" name="algo" class="form-select">
+                <option value="both" selected>Compare Both (Linear vs Binary)</option>
+                <option value="linear">Linear Search - O(n)</option>
+                <option value="binary">Binary Search - O(log n)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">Run Search Benchmark</button>
+          </form>
+        </div>
+
+        <!-- Sort Tool -->
+        <div style="background: var(--bg-alt); padding: 1.25rem; border-radius: var(--border-radius-sm); border: 1px solid var(--border-color);">
+          <h4 style="margin-bottom: 0.75rem;">🔀 Sorting Playground</h4>
+          <form action="{{ url_for('sort_guests_algo') }}#search-sort-section" method="POST" data-jump="1">
+            <div class="form-group">
+              <label class="form-label" for="sort_algo">Sorting Algorithm</label>
+              <select id="sort_algo" name="algo" class="form-select">
+                <option value="merge" selected>Merge Sort - O(n log n)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sort_key">Sort Attribute</label>
+              <select id="sort_key" name="key" class="form-select">
+                <option value="rsvp_status" selected>RSVP Status</option>
+                <option value="category">Category</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sort_order">Order</label>
+              <select id="sort_order" name="order" class="form-select">
+                <option value="asc" selected>Ascending (A-Z)</option>
+                <option value="desc">Descending (Z-A)</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">Execute Sorting</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Search Results Display -->
+      {% if search_results %}
+        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color);">
+          <h4>Search Results for '{{ search_results.query }}'</h4>
+          
+          {% if search_results.linear %}
+            <div class="stat-card" style="margin-top: 0.75rem;">
+              <div class="stat-icon">🔎</div>
+              <div class="stat-content">
+                <span class="stat-value">{{ search_results.linear.comparisons }} Comparisons</span>
+                <span class="stat-label">Linear Search | Status: {{ "FOUND" if search_results.linear.found else "NOT FOUND" }}</span>
+                <span class="stat-badge">Time Complexity: O(n) | Scanned {{ search_results.linear.scanned_count }} nodes sequentially</span>
+              </div>
+            </div>
+          {% endif %}
+
+          {% if search_results.binary %}
+            <div class="stat-card" style="margin-top: 0.75rem; border-left-color: #2E7D32;">
+              <div class="stat-icon">⚡</div>
+              <div class="stat-content">
+                <span class="stat-value">{{ search_results.binary.comparisons }} Comparisons</span>
+                <span class="stat-label">Binary Search | Status: {{ "FOUND" if search_results.binary.found else "NOT FOUND" }}</span>
+                <span class="stat-badge">Time Complexity: O(log n) | Halved search interval repeatedly</span>
+              </div>
+            </div>
+          {% endif %}
+
+          {% if search_results.steps %}
+            <h5 style="margin-top: 1rem; margin-bottom: 0.5rem;">Step-by-Step Decision Trace:</h5>
+            <div class="trace-log-wrap">
+              {% for step in search_results.steps %}
+                <div class="step-card">
+                  <div class="step-badge">{{ step.step }}</div>
+                  <div class="step-info">
+                    <strong>{{ step.candidate }}</strong> (Index {{ step.index if step.index is defined else step.mid }})
+                    <p class="step-meta">{{ step.note if step.note is defined else step.action }}</p>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <!-- Sort Results Display -->
+      {% if sort_results %}
+        <div style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-color);">
+          <h4>Sorted Order using {{ sort_results.algo_name }}</h4>
+          <p class="text-muted">
+            Total Comparisons: <strong>{{ sort_results.comparisons }}</strong> | 
+            {{ (sort_results.op_label or 'swaps')|capitalize }}: <strong>{{ sort_results.swaps }}</strong> |
+            Time: <strong>{{ sort_results.time_us }} µs</strong>
+          </p>
+          <div class="table-responsive" style="margin-top: 0.75rem;">
+            <table class="custom-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Guest Name</th>
+                  <th>Contact</th>
+                  <th>Category</th>
+                  <th>RSVP Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in sort_results.sorted_items %}
+                  <tr>
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ item.name }}</strong></td>
+                    <td>{{ item.phone }}</td>
+                    <td><span class="badge badge-category">{{ item.category }}</span></td>
+                    <td><span class="badge badge-confirmed">{{ item.rsvp_status }}</span></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}
